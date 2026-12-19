@@ -6,15 +6,24 @@ template <class T>
 class PollardRho {
     static_assert(std::is_integral_v<T> and !std::is_same_v<T, bool> and sizeof(T) <= 8);
     using U = std::make_unsigned_t<T>;
+    using U64 = std::uint64_t;
+    using U128 = unsigned __int128;
     std::mt19937_64 rng;
     MillerRabin<T> mr{};
 
-    static U mul(U a, U b, U mod) {
-        if constexpr (sizeof(T) <= 4)
-            return U(std::uint64_t(a) * b % mod);
-        else
-            return U(static_cast<unsigned __int128>(a) * b % mod);
-    }
+    struct Mont {
+        U64 n, inv, one;
+        explicit Mont(U64 m) : n(m), inv(m), one(U64(-m) % m) {
+            for (int i = 0; i < 5; ++i)
+                inv *= 2 - n * inv;
+        }
+        U64 mul(U64 a, U64 b) const {
+            U128 x = U128(a) * b;
+            U64 lo = U64(x), hi = U64(x >> 64);
+            U64 m = U64((U128(lo * inv) * n) >> 64);
+            return hi >= m ? hi - m : n - (m - hi);
+        }
+    };
 
 public:
     explicit PollardRho(
@@ -24,34 +33,43 @@ public:
     // Returns n iff n is prime; otherwise always a proper factor in [2, n).
     T findFactor(T a) {
         assert(a >= 2);
-        U n = U(a);
-        if (n % 2 == 0)
-            return 2;
-        if (n % 3 == 0)
-            return 3;
+        U64 n = U64(U(a));
+        for (U64 p : {2ULL, 3ULL, 5ULL, 7ULL, 11ULL, 13ULL, 17ULL, 19ULL, 23ULL, 29ULL, 31ULL, 37ULL}) {
+            if (n % p == 0)
+                return T(p);
+        }
         if (mr(a))
             return a;
+        Mont mt(n);
         for (;;) {
-            U c = U(rng() % (n - 1)) + 1, y = U(rng() % (n - 1)) + 1;
-            auto step = [&](U x) {
-                x = mul(x, x, n);
+            U64 c = rng() % (n - 1) + 1, y = rng() % (n - 1) + 1;
+            auto step = [&](U64 x) {
+                x = mt.mul(x, x);
                 return x >= n - c ? x - (n - c) : x + c;
             };
-            U g = 1, x = 0, ys = 0;
+            U64 g = 1, x = 0, ys = 0;
             int bat = 0;
-            for (int len = 1; g == 1 and len <= (1 << 20); len *= 2) {
+            for (int len = 1; g == 1 and len <= (1 << 20); len <<= 1) {
                 x = y;
-                for (int i = 0; i < len; ++i)
-                    y = step(y);
                 for (int off = 0; off < len and g == 1; off += 128) {
                     ys = y;
-                    U mulv = 1;
+                    U64 mulv = mt.one;
                     bat = std::min(128, len - off);
                     for (int i = 0; i < bat; ++i) {
                         y = step(y);
-                        mulv = mul(mulv, x > y ? x - y : y - x, n);
+                        U64 dif = x > y ? x - y : y - x;
+                        U64 nxt = mt.mul(mulv, dif);
+                        if (nxt == 0) {
+                            g = std::gcd(mulv, n);
+                            if (g == 1)
+                                g = n;
+                            bat = i + 1;
+                            break;
+                        }
+                        mulv = nxt;
                     }
-                    g = std::gcd(mulv, n);
+                    if (g == 1)
+                        g = std::gcd(mulv, n);
                 }
             }
             if (g == n) {

@@ -7,6 +7,7 @@ class Flow {
     static_assert(std::is_arithmetic_v<T> and !std::is_same_v<T, bool>);
 
     std::vector<int> cur{}, dep{}, q{};
+    std::vector<char> has{};
 
     bool bfs(int s, int t) {
         dep.assign(n, -1);
@@ -32,21 +33,34 @@ class Flow {
     T dfs(int u, int t, T f) {
         if (u == t)
             return f;
-        T res = 0;
+        T used = 0;
         for (int &i = cur[u]; i < int(g[u].size()); ++i) {
             int j = g[u][i];
             const auto &[v, c] = adj[j];
             if (c > 0 and dep[v] == dep[u] + 1) {
-                T out = dfs(v, t, std::min(f, c));
+                T rem = f - used;
+                T out = dfs(v, t, std::min(rem, c));
+                if constexpr (std::is_floating_point_v<T>) {
+                    if (out > rem)
+                        out = rem;
+                    if (out > c)
+                        out = c;
+                    if (!(out > 0))
+                        continue;
+                } else {
+                    if (out == 0)
+                        continue;
+                }
                 adj[j].second -= out;
                 adj[j ^ 1].second += out;
-                res += out;
-                f -= out;
-                if (f == 0)
-                    return res;
+                used += out;
+                if (used == f)
+                    return used;
             }
         }
-        return res;
+        if (used == 0)
+            dep[u] = -1;
+        return used;
     }
 
 public:
@@ -72,6 +86,15 @@ public:
         adj.emplace_back(t, cap);
         g[t].push_back(id + 1);
         adj.emplace_back(s, rev);
+        if (!has.empty() or cap == 0 or rev != 0) {
+            if (has.empty()) {
+                has.resize(id);
+                for (int i = 0; i < id; i += 2)
+                    has[i] = 1;
+            }
+            has.push_back(cap > 0);
+            has.push_back(rev > 0);
+        }
         return id;
     }
 
@@ -109,9 +132,11 @@ public:
         std::vector<std::pair<int, int>> res;
         for (int x = 0; x < n; ++x)
             if (vis[x] == 's')
-                for (int id : g[x])
-                    if (vis[adj[id].first] == 't')
+                for (int id : g[x]) {
+                    bool orig = has.empty() ? (id % 2 == 0) : bool(has[id]);
+                    if (orig and vis[adj[id].first] == 't')
                         res.emplace_back(x, adj[id].first);
+                }
         return res;
     }
 };

@@ -1,7 +1,14 @@
 #include "../../../../Support/CaseSupport.hpp"
 #include "../../../../../src/core/Geometry/Geo2/Circle.hpp"
 #include "../../../../Support/TestSupport.hpp"
+#include <filesystem>
+#include <fstream>
 #include <limits>
+#include <sstream>
+#include <tuple>
+#define GEO2_TEST_LAYER 4
+#define GEO2_LAYER_CHECK_EMBEDDED
+#include "LayerCheck.hpp"
 
 using namespace _geo2;
 using i64 = long long;
@@ -876,9 +883,6 @@ int run() {
 }
 }
 
-#include "../../../../../src/core/Geometry/Geo2/PolygonConvex.hpp"
-#include "../../../../Support/TestSupport.hpp"
-
 namespace example_cases {
 
 int run() {
@@ -898,6 +902,433 @@ int run() {
 }
 }
 
+namespace bounds_cases {
+using I = long long;
+using Q = __int128_t;
+using P = Point<I>;
+using W = FloatPointNumber<double>;
+
+static_assert(Vec<double>{1, 2}.cross({3, 4}) == -2);
+static_assert(Vec<W>{1, 2}.cross({3, 4}) == W(-2));
+
+Q cross(P a, P b, P c) {
+    return (Q(b.x) - a.x) * (Q(c.y) - a.y) - (Q(b.y) - a.y) * (Q(c.x) - a.x);
+}
+Q dot(P a, P b, P c) {
+    return (Q(b.x) - a.x) * (Q(c.x) - a.x) + (Q(b.y) - a.y) * (Q(c.y) - a.y);
+}
+int sign(Q x) { return (x > 0) - (x < 0); }
+bool on(P a, P b, P p) {
+    return cross(a, b, p) == 0 &&
+        std::min(a.x, b.x) <= p.x && p.x <= std::max(a.x, b.x) &&
+        std::min(a.y, b.y) <= p.y && p.y <= std::max(a.y, b.y);
+}
+bool segments(P a, P b, P c, P d) {
+    int x = sign(cross(a, b, c)), y = sign(cross(a, b, d));
+    int u = sign(cross(c, d, a)), v = sign(cross(c, d, b));
+    return (x * y < 0 && u * v < 0) || on(a, b, c) || on(a, b, d) || on(c, d, a) || on(c, d, b);
+}
+std::vector<P> giftWrap(std::vector<P> ps) {
+    std::sort(ps.begin(), ps.end());
+    ps.erase(std::unique(ps.begin(), ps.end()), ps.end());
+    if (ps.size() < 3) return ps;
+    std::vector<P> h;
+    int i = 0;
+    do {
+        h.push_back(ps[i]);
+        int j = (i + 1) % ps.size();
+        for (int k = 0; k < int(ps.size()); ++k) {
+            Q c = cross(ps[i], ps[j], ps[k]);
+            if (c < 0 || (c == 0 && dot(ps[i], ps[j], ps[j]) < dot(ps[i], ps[k], ps[k]))) j = k;
+        }
+        i = j;
+    } while (i);
+    return h;
+}
+Location location(const std::vector<P> &ps, P p) {
+    if (ps.empty()) return Location::OUT;
+    if (ps.size() <= 2) return on(ps.front(), ps.back(), p) ? Location::ON : Location::OUT;
+    bool boundary = false;
+    for (int i = 0, n = int(ps.size()); i < n; ++i) {
+        if (cross(ps[i], ps[(i + 1) % n], p) < 0) return Location::OUT;
+        boundary |= on(ps[i], ps[(i + 1) % n], p);
+    }
+    return boundary ? Location::ON : Location::IN;
+}
+bool hulls(const std::vector<P> &a, const std::vector<P> &b) {
+    if (a.empty() || b.empty()) return false;
+    if (location(a, b[0]) != Location::OUT || location(b, a[0]) != Location::OUT) return true;
+    for (int i = 0; i < int(a.size()); ++i) for (int j = 0; j < int(b.size()); ++j)
+        if (segments(a[i], a[(i + 1) % a.size()], b[j], b[(j + 1) % b.size()])) return true;
+    return false;
+}
+bool circleSeg(P o, I r, P a, P b) {
+    Q radius = Q(r) * r, aa = dot(o, a, a), bb = dot(o, b, b);
+    if (aa < radius && bb < radius) return false;
+    Q length = dot(a, b, b), projection = dot(a, b, o);
+    if (length == 0 || projection <= 0) return aa <= radius;
+    if (projection >= length) return bb <= radius;
+    return aa * length - projection * projection <= radius * length;
+}
+template <class T> Point<T> convert(P p) { return {T(p.x), T(p.y)}; }
+template <class T> double number(T x) {
+    if constexpr (std::is_arithmetic_v<T>) return double(x);
+    else return double(x.val());
+}
+void fixedCases() {
+    constexpr I m = 1000000000;
+    Circle<I> c({0, 0}, m);
+    CHECK(inter(c, Line<I>({-m, 0}, {m, 0}), nullptr));
+    CHECK(inter(c, Line<I>({-m, m}, {m, m}), nullptr));
+    CHECK(!inter(Circle<I>({0, 0}, m - 1), Line<I>({-m, m}, {m, m}), nullptr));
+    CHECK(inter(c, Seg<I>{{-m, m}, {m, m}}, nullptr));
+    CHECK(!inter(c, Seg<I>{{-1, 0}, {1, 0}}, nullptr));
+    CHECK(inter(c, Circle<I>({m, 0}, 0), nullptr));
+    CHECK(!inter(c, Circle<I>({m - 1, 0}, 0), nullptr));
+    auto h = convexHull<I>({{-m, -m}, {m, -m}, {m, m}, {-m, m}});
+    CHECK(h.area2() == 8000000000000000000LL);
+    CHECK(inter(h, h, nullptr));
+    auto sum = minkowskiSum(h, h);
+    CHECK(sum.size() == 4 && sum.loc({0, 0}) == Location::IN);
+    CHECK(Vec<I>{4000000000LL, 4000000000LL}.cross({4000000000LL, 3999999999LL}) == -4000000000LL);
+    CHECK(Vec<I>{4000000000LL, 4000000000LL}.dot({4000000000LL, -3999999999LL}) == 4000000000LL);
+    CHECK(Seg<I>{{-2000000000LL,-2000000000LL},{-1000000000LL,-1000000000LL}}.loc({1000000000LL,1000000000LL})==Location::OUT);
+    std::vector<P> path{{-m+2,-m+2}}, left, right;
+    for (I i=0;i<6;++i) {
+        I lo=-m+2+i*100000000,hi=m-2-i*100000000;
+        path.push_back({hi,lo});path.push_back({hi,hi});
+        path.push_back({lo,hi});path.push_back({lo,lo+100000000});
+    }
+    auto normal=[](Vec<I> v) { return Vec<I>{sign(v.y),-sign(v.x)}; };
+    for(int i=0;i<int(path.size());++i) {
+        Vec<I> offset{};
+        if(i) offset+=normal(path[i]-path[i-1]);
+        if(i+1<int(path.size())) offset+=normal(path[i+1]-path[i]);
+        left.push_back(path[i]-offset);right.push_back(path[i]+offset);
+    }
+    left.insert(left.end(),right.rbegin(),right.rend());
+    Q area=0,prefix=0;
+    for(int i=1;i+1<int(left.size());++i) {
+        area+=cross(left[0],left[i],left[i+1]);
+        prefix=std::max(prefix,area<0?-area:area);
+    }
+    CHECK(prefix>std::numeric_limits<I>::max());
+    CHECK(area==-143599999616LL);
+    CHECK(Polygon<I>{left}.area2()==I(area));
+    for(int i=0;i<int(left.size());++i) for(int j=i+1;j<int(left.size());++j) {
+        if(j==i+1 || (i==0 && j+1==int(left.size()))) continue;
+        CHECK(!segments(left[i],left[(i+1)%left.size()],left[j],left[(j+1)%left.size()]));
+    }
+    for (I scale : {1LL, 1000LL, 1000000LL, 100000000LL}) {
+        auto square = convexHull<I>({{0, 0}, {scale, 0}, {scale, scale}, {0, scale}});
+        for (auto points : std::vector<std::vector<P>>{
+             {}, {{0, 0}}, {{scale, scale}}, {{2*scale, 0}},
+             {{0, 0}, {scale, 0}}, {{-scale, 0}, {2*scale, 0}},
+             {{scale, 0}, {2*scale, 0}, {2*scale, scale}, {scale, scale}}}) {
+            auto other = convexHull(points);
+            CHECK(inter(square, other, nullptr) == hulls(square.vertices(), other.vertices()));
+            CHECK(inter(other, square, nullptr) == inter(square, other, nullptr));
+        }
+    }
+    for (int i = 0; i < 32; ++i) {
+        I n = m - i;
+        for (auto wrapped : {false, true}) {
+            int actual = wrapped ? orient(Point<W>{0,0}, {W(double(n)),W(double(n-1))}, {W(double(n-1)),W(double(n-2))}) :
+                                   orient(Point<double>{0,0}, {double(n),double(n-1)}, {double(n-1),double(n-2)});
+            CHECK(actual == -1);
+        }
+    }
+}
+void randomIntegers() {
+    constexpr I scales[] = {1, 1000, 1000000, 1000000000};
+    for (int i = 0; i < 24; ++i) {
+        I scale = scales[i % 4];
+        auto point = [&] { return P{randomInt(-scale, scale), randomInt(-scale, scale)}; };
+        P a=point(), b=point(), c=point(), d=point(), o=point();
+        CHECK(orient(a,b,c) == sign(cross(a,b,c)));
+        CHECK(inter(Seg<I>{a,b}, Seg<I>{c,d}, nullptr) == segments(a,b,c,d));
+        I r=randomInt(0, scale);
+        CHECK(inter(Circle<I>(o,r), Seg<I>{a,b}, nullptr) == circleSeg(o,r,a,b));
+        if (a != b) {
+            Q projection=dot(a,b,o), length=dot(a,b,b), distance=dot(a,o,o);
+            bool expected=distance*length-projection*projection <= Q(r)*r*length;
+            CHECK(inter(Circle<I>(o,r), Line<I>(a,b), nullptr) == expected);
+        }
+    }
+    for (int i = 0; i < 8; ++i) {
+        I scale=scales[i % 4];
+        auto points = [&] {
+            std::vector<P> ps;
+            for (int k=randomInt(0,12); k--;) ps.push_back({randomInt(-scale,scale),randomInt(-scale,scale)});
+            return ps;
+        };
+        auto ap=points(), bp=points();
+        auto a=convexHull(ap), b=convexHull(bp);
+        auto ar=giftWrap(ap), br=giftWrap(bp);
+        CHECK(a.vertices()==ar && b.vertices()==br);
+        CHECK(inter(a,b,nullptr)==hulls(ar,br));
+        P q{randomInt(-scale,scale),randomInt(-scale,scale)};
+        CHECK(a.loc(q)==location(ar,q));
+        auto floating=[&](auto tag) {
+            using T=decltype(tag);
+            std::vector<Point<T>> ps;
+            for(P p:ap) ps.push_back(convert<T>(p));
+            auto h=convexHull(ps);
+            CHECK(h.size()==int(ar.size()));
+            CHECK(h.loc(convert<T>(q))==location(ar,q));
+            P end{-q.y,q.x};
+            if (q==end) end.x=1;
+            bool expected=false;
+            for(int k=0;k<int(ar.size());++k)
+                expected|=sign(cross(q,end,ar[k]))*sign(cross(q,end,ar[(k+1)%ar.size()]))<=0;
+            CHECK(inter(h,Line<T>(convert<T>(q),convert<T>(end)),nullptr)==expected);
+        };
+        floating(double{}); floating(W{});
+        if (!a.empty()) {
+            Q best=0;
+            for (P p:ar) for (P r:ar) best=std::max(best,dot(p,r,r));
+            auto pair=farthestPair(a);
+            CHECK(dot(a[(*pair)[0]],a[(*pair)[1]],a[(*pair)[1]])==best);
+        }
+        std::vector<P> sums;
+        for (P p:ar) for (P r:br) sums.push_back({p.x+r.x,p.y+r.y});
+        CHECK(minkowskiSum(a,b).vertices()==giftWrap(sums));
+    }
+}
+void boundaryCases() {
+    for (int rep = 0; rep < 8; ++rep) {
+        constexpr I scales[] = {2, 2000, 2000000, 200000000};
+        I scale = scales[rep % 4];
+        std::vector<P> input;
+        for (int k = randomInt(0, 30); k--;) input.push_back({randomInt(-5, 5) * scale, randomInt(-5, 5) * scale});
+        auto reference = giftWrap(input);
+        std::vector<P> boundary;
+        for (int i = 0, n = int(reference.size()); i < n; ++i) {
+            auto p = reference[i], q = reference[(i + 1) % n];
+            boundary.push_back(p);
+            boundary.push_back(p);
+            boundary.push_back({(p.x + q.x) / 2, (p.y + q.y) / 2});
+        }
+        if (!boundary.empty()) {
+            std::rotate(boundary.begin(), boundary.begin() + randomInt(0, int(boundary.size()) - 1), boundary.end());
+            if (rep % 2) std::reverse(boundary.begin(), boundary.end());
+            boundary.push_back(boundary.front());
+        }
+        auto run = [&](auto tag) {
+            using T = decltype(tag);
+            std::vector<Point<T>> ps;
+            ps.reserve(boundary.size() * 4 + 100);
+            for (P p : boundary) ps.push_back(convert<T>(p));
+            auto h = Convex<T>::fromBoundary(std::move(ps));
+            std::vector<Point<T>> expected;
+            for (P p : reference) expected.push_back(convert<T>(p));
+            CHECK(h.vertices() == expected);
+            CHECK(h.vertices().capacity() <= 2 * h.vertices().size());
+            auto copied = h, moved = std::move(copied);
+            const int totalQueries = 4 + int(reference.size());
+            for (int query = 0; query < totalQueries; ++query) {
+                P p{randomInt(-5, 5) * scale, randomInt(-5, 5) * scale};
+                P v{randomInt(-5, 5), randomInt(-5, 5)};
+                if (query < 4) v = query == 0 ? P{1, 0} : query == 1 ? P{0, 1} : query == 2 ? P{-1, 0} : P{0, -1};
+                if (v == P::O) v.x = 1;
+                if (query >= 4 && query < 4 + int(reference.size())) {
+                    int i = query - 4;
+                    p = reference[i];
+                    auto edge = reference[(i + 1) % reference.size()] - p;
+                    if (edge != Vec<I>::O) v = P{edge.x, edge.y};
+                }
+                bool positive = false, negative = false;
+                for (P q : reference) {
+                    Q c = Q(v.x) * (Q(q.y) - p.y) - Q(v.y) * (Q(q.x) - p.x);
+                    positive |= c >= 0; negative |= c <= 0;
+                }
+                auto l = Line<T>::fromVec(convert<T>(p), {T(v.x), T(v.y)});
+                CHECK(inter(h, l, nullptr) == (positive && negative));
+                CHECK(inter(moved, l, nullptr) == inter(h, l, nullptr));
+            }
+        };
+        run(I{}); run(double{}); run(W{});
+    }
+}
+long double distance(P a, P b, long double x, long double y) {
+    long double dx=static_cast<long double>(b.x)-a.x, dy=static_cast<long double>(b.y)-a.y;
+    x-=a.x; y-=a.y;
+    long double n=dx*dx+dy*dy, t=n==0?0:std::clamp((x*dx+y*dy)/n,0.L,1.L);
+    return std::hypot(x-t*dx,y-t*dy);
+}
+template<class T> void scaledConstruction() {
+    for (I scale : {1LL,1000LL,1000000LL,100000000LL}) {
+        for (int i=0;i<24;++i) {
+            auto point=[&] { return P{randomInt(-5,5)*scale,randomInt(-5,5)*scale}; };
+            P a=point(),b=point(),c=point(),d=point();
+            auto s=Seg<T>{convert<T>(a),convert<T>(b)}, t=Seg<T>{convert<T>(c),convert<T>(d)};
+            auto pair=near(s,t);
+            double expected=segments(a,b,c,d)?0:double(std::min({distance(a,b,c.x,c.y),distance(a,b,d.x,d.y),distance(c,d,a.x,a.y),distance(c,d,b.x,b.y)}));
+            CHECK(std::abs(number(pair.first.dist(pair.second))-expected)<=2E-6+1E-12*expected);
+            CHECK(distance(a,b,number(pair.first.x),number(pair.first.y))<=2E-6);
+            CHECK(distance(c,d,number(pair.second.x),number(pair.second.y))<=2E-6);
+            Circle<T> circle({0,0},T(3*scale));
+            auto hits=inter(circle,s);
+            CHECK(bool(hits)==circleSeg({0,0},3*scale,a,b));
+            for (int j=0;j<hits.size();++j) {
+                CHECK(distance(a,b,number(hits.ps[j].x),number(hits.ps[j].y))<=2E-6);
+                CHECK(std::abs(std::hypot(number(hits.ps[j].x),number(hits.ps[j].y))-3*scale)<=2E-6);
+            }
+            auto shifted=[&](I x,I y) { return Point<T>{T(a.x+x*scale),T(a.y+y*scale)}; };
+            auto h=convexHull<T>({shifted(-4,-4),shifted(4,-4),shifted(4,4),shifted(-4,4)});
+            auto other=convexHull<T>({shifted(4,-4),shifted(5,-4),shifted(5,4),shifted(4,4)});
+            auto overlap=inter(h,other);
+            CHECK(overlap.size()==2 && overlap.area()==0);
+            auto witness=near(h,other);
+            CHECK(witness.first==witness.second);
+            auto segment=halfPlaneIntersection<T>({Line<T>(shifted(0,0),shifted(1,0)),Line<T>(shifted(1,0),shifted(0,0))},h);
+            CHECK(segment.size()==2 && segment.area()==0);
+        }
+    }
+}
+int run() {
+    fixedCases(); randomIntegers(); boundaryCases();
+    scaledConstruction<double>(); scaledConstruction<W>();
+    return 0;
+}
+} // namespace bounds_cases
+
+namespace halfplane_cases {
+double boundaryDistance(const std::vector<Point<double>> &ps, Point<double> p) {
+    double best = std::numeric_limits<double>::infinity();
+    for (int i=0,n=int(ps.size());i<n;++i) {
+        auto a=ps[i],b=ps[(i+1)%n];
+        double dx=b.x-a.x,dy=b.y-a.y,x=p.x-a.x,y=p.y-a.y;
+        double t=dx==0 && dy==0?0:std::clamp((x*dx+y*dy)/(dx*dx+dy*dy),0.,1.);
+        best=std::min(best,std::hypot(x-t*dx,y-t*dy));
+    }
+    return best;
+}
+template<class T> double number(T x) {
+    if constexpr(std::is_arithmetic_v<T>) return double(x);
+    else return double(x.val());
+}
+template<class T> void checkFile(const char *path) {
+    std::ifstream in(path);
+    CHECK(bool(in));
+    int count; in>>count;
+    for (int rep=0;rep<count;++rep) {
+        int n,k; double area; in>>n>>k>>area;
+        std::vector<Point<T>> box(4);
+        for(auto &p:box) { double x,y;in>>x>>y;p={T(x),T(y)}; }
+        std::vector<Line<T>> lines;
+        for(int i=0;i<n;++i) { double x,y,u,v;in>>x>>y>>u>>v;lines.emplace_back(Point<T>{T(x),T(y)},Point<T>{T(u),T(v)}); }
+        std::vector<Point<double>> expected(k);
+        for(auto &p:expected) in>>p.x>>p.y;
+        CHECK(bool(in));
+        auto result=halfPlaneIntersection(lines,Convex<T>::fromBoundary(box));
+        CHECK(result.empty()==expected.empty());
+        double perimeter=0;
+        for(int i=0;i<k;++i) perimeter+=std::hypot(expected[i].x-expected[(i+1)%k].x,expected[i].y-expected[(i+1)%k].y);
+        double areaError=1E-7+1E-12*area+2E-5*(perimeter+number(result.perimeter()));
+        CHECK(std::abs(number(result.area())-area)<=areaError);
+        if(result.empty()) continue;
+        std::vector<Point<double>> actual;
+        for(auto p:result.vertices()) actual.push_back({number(p.x),number(p.y)});
+        for(auto p:actual) CHECK(boundaryDistance(expected,p)<=2E-5);
+        for(auto p:expected) CHECK(boundaryDistance(actual,p)<=2E-5);
+    }
+}
+int run() {
+    auto path = std::filesystem::path(__FILE__).parent_path() / "HalfPlaneRegression.txt";
+    auto file = path.string();
+    checkFile<double>(file.c_str());
+    checkFile<FloatPointNumber<double>>(file.c_str());
+    return 0;
+}
+} // namespace halfplane_cases
+
+namespace types_cases {
+template <class T> long double scalar(T x) {
+    if constexpr (std::is_arithmetic_v<T>) return x;
+    else return x.val();
+}
+template <class T> bool belongs(Point<T> p, Point<T> q) { return p == q; }
+template <class T> bool belongs(const Line<T> &l, Point<T> p) { return std::abs(scalar(l.eval(p))) < 1E-7; }
+template <class T> bool belongs(const Seg<T> &s, Point<T> p) {
+    return std::abs(scalar(s.a.cross(s.b, p))) < 1E-7 && scalar((p - s.a).dot(p - s.b)) < 1E-7;
+}
+template <class T> bool belongs(const Circle<T> &c, Point<T> p) { return std::abs(scalar(c.o.dist2(p) - c.r * c.r)) < 1E-7; }
+template <class T> bool belongs(const Polygon<T> &p, Point<T> q) { return p.loc(q) != Location::OUT; }
+template <class T> bool belongs(const Convex<T> &h, Point<T> q) { return h.loc(q) != Location::OUT; }
+
+template <class A, class B>
+void checkNear(const A &a, const B &b) {
+    auto [p, q] = ::near(a, b);
+    auto [v, u] = ::near(b, a);
+    CHECK(belongs(a, p) && belongs(b, q) && belongs(a, u) && belongs(b, v));
+    CHECK(std::abs(scalar(p.dist(q)) - scalar(u.dist(v))) < 1E-7);
+    CHECK(::inter(a, b, nullptr) == (scalar(p.dist2(q)) < 1E-14));
+}
+
+template <class T, class = void> struct HasSupport : std::false_type {};
+template <class T> struct HasSupport<T, std::void_t<decltype(std::declval<T>().support(Vec<double>{}))>> : std::true_type {};
+template <class T, class = void> struct HasEdge : std::false_type {};
+template <class T> struct HasEdge<T, std::void_t<decltype(std::declval<T>().edge(0))>> : std::true_type {};
+template <class T, class = void> struct HasDist : std::false_type {};
+template <class T> struct HasDist<T, std::void_t<decltype(std::declval<T>().dist(Point<double>{}))>> : std::true_type {};
+
+template <class T>
+void instantiate() {
+    Point<T> q{5, 3};
+    Line<T> a({0, 0}, {2, 0}), b({1, -1}, {1, 1});
+    Seg<T> s{{0, 0}, {2, 0}}, t{{1, -1}, {1, 1}};
+    auto h = ::convexHull<T>({{0, 0}, {2, 0}, {2, 2}, {0, 2}});
+    Polygon<T> p{{{3, 0}, {6, 0}, {6, 4}, {3, 4}}};
+    Circle<T> c({0, 0}, 1), d({2, 0}, 1);
+    auto objects = std::make_tuple(q, a, s, h, p, c);
+    auto row = [&](const auto &x) { std::apply([&](const auto &...y) { (checkNear(x, y), ...); }, objects); };
+    std::apply([&](const auto &...x) { (row(x), ...); }, objects);
+    CHECK(::minBoundingRect(h)->area == T(4) && ::minWidth(h) == T(2));
+    CHECK(::farthestPair(h).has_value());
+    CHECK(::halfPlaneIntersection(std::vector<Line<T>>{a}, h).area() == T(4));
+    CHECK(::minkowskiSum(h, h).area() == T(16));
+    CHECK(a.loc(s.mid()) == Location::ON && a.parallel(a.reversed()) && a.orthogonal(b));
+    CHECK(a.reflect({1, 1}) == Point<T>(1, -1));
+    CHECK(::near(Point<T>{1, 3}, s).second == Point<T>(1, 0));
+    CHECK(::inter(s, t).kind == HitKind::ONE);
+    CHECK(p.isConvex() && p.centroid() == Point<T>(T(4.5), 2));
+    CHECK(::near(Point<T>{3, 1}, h).second == Point<T>(2, 1));
+    CHECK(::inter(h, t).kind == HitKind::SEG && ::inter(t, h).kind == HitKind::SEG);
+    CHECK(::inter(p, t).empty() && ::inter(t, p).empty());
+    CHECK(::inter(a, c).size() == 2 && ::inter(s, c).size() == 1);
+    CHECK(::inter(c, d).kind == HitKind::ONE && ::inter(c, d, nullptr));
+    CHECK(Circle<T>::circum({0, 0}, {2, 0}, {0, 2}).o == Point<T>(1, 1));
+    CHECK(::near(Point<T>{0, 0}, c).second == Point<T>(1, 0));
+    CHECK(c.loc(c.o) == Location::IN && !::inter(c.o, c, nullptr));
+    CHECK(::near(c, Circle<T>({0, 0}, 2)).first.dist(::near(c, Circle<T>({0, 0}, 2)).second) == T(1));
+    CHECK(!::inter(c, Seg<T>{{0, 0}, {T(.5), 0}}, nullptr));
+    CHECK(!::inter(c, Circle<T>({0, 0}, 2), nullptr));
+    CHECK(!::inter(c, Convex<T>{}, nullptr));
+    CHECK(::inter(c, h, nullptr) && ::inter(h, c, nullptr));
+    CHECK(std::abs(::intersectionArea(c, h) - ::intersectionArea(h, c)) < T(1E-5));
+    static_assert(std::is_same_v<decltype(::near(q, s)), Near<T>>);
+    static_assert(std::is_same_v<decltype(::inter(s, t)), Hit<T>>);
+    static_assert(std::is_same_v<decltype(::inter(s, t, nullptr)), bool>);
+}
+
+int run() {
+    static_assert(!HasSupport<Convex<double>>::value);
+    static_assert(!HasEdge<Convex<double>>::value && !HasEdge<Polygon<double>>::value);
+    static_assert(!HasDist<Line<double>>::value && !HasDist<Seg<double>>::value);
+    static_assert(!HasDist<Circle<double>>::value && !HasDist<Convex<double>>::value);
+    instantiate<double>();
+    instantiate<long double>();
+    instantiate<FloatPointNumber<double>>();
+    instantiate<FloatPointNumber<long double>>();
+    auto h = ::convexHull<i64>({{0, 0}, {4, 0}, {4, 4}, {0, 4}});
+    auto objects = std::make_tuple(Point<i64>{1, 1}, Line<i64>({0, 0}, {1, 1}), Seg<i64>{{0, 0}, {1, 0}}, h, h.polygon(), Circle<i64>({0, 0}, 2));
+    auto row = [&](const auto &x) { std::apply([&](const auto &...y) { (CHECK(::inter(x, y, nullptr) == ::inter(y, x, nullptr)), ...); }, objects); };
+    std::apply([&](const auto &...x) { (row(x), ...); }, objects);
+    return 0;
+}
+} // namespace types_cases
+
 int main() {
     runStressCase("Geo2/dense-conditioning", [] { largeHull(); });
     runCase("Geo2/half-plane-corner", [] { halfPlaneCornerRegression<double>(); halfPlaneCornerRegression<Wrapped>(); });
@@ -914,5 +1345,9 @@ int main() {
     CHECK(boundary_PolygonConvex::run() == 0);
     CHECK(boundary_SegLine::run() == 0);
     runCase("Geo2/usage-example", [] { CHECK(example_cases::run() == 0); });
+    runCase("Geo2/bounds", [] { CHECK(bounds_cases::run() == 0); });
+    runCase("Geo2/halfplane", [] { CHECK(halfplane_cases::run() == 0); });
+    runCase("Geo2/types", [] { CHECK(types_cases::run() == 0); });
+    runCase("Geo2/header-layer-4", [] { CHECK(layer_check::run() == 0); });
     return 0;
 }

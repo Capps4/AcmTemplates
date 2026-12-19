@@ -5,12 +5,11 @@
 class BipartiteMatching {
     int n, m;
     std::vector<std::vector<int>> g;
-    std::vector<int> dep{}, cur{};
+    std::vector<int> dep{}, cur{}, q{};
 
     int bfs() {
         dep.assign(n, -1);
-        std::vector<int> q;
-        q.reserve(n);
+        q.clear();
         for (int x = 0; x < n; ++x)
             if (matchL[x] == -1) {
                 dep[x] = 0;
@@ -20,12 +19,12 @@ class BipartiteMatching {
         for (int i = 0; i < int(q.size()); ++i) {
             int x = q[i];
             if (dep[x] >= lim)
-                continue;
+                break;
             for (int y : g[x]) {
                 int z = matchR[y];
                 if (z == -1)
                     lim = dep[x] + 1;
-                else if (dep[z] == -1) {
+                else if (dep[z] == -1 and dep[x] + 1 < lim) {
                     dep[z] = dep[x] + 1;
                     q.push_back(z);
                 }
@@ -77,6 +76,19 @@ public:
 
     int work() {
         int cnt = n - int(std::count(matchL.begin(), matchL.end(), -1));
+        for (int x = 0; x < n; ++x) {
+            if (matchL[x] != -1)
+                continue;
+            for (int y : g[x]) {
+                if (matchR[y] == -1) {
+                    matchL[x] = y;
+                    matchR[y] = x;
+                    ++cnt;
+                    break;
+                }
+            }
+        }
+        q.reserve(n);
         std::vector<int> st;
         st.reserve(n);
         for (;;) {

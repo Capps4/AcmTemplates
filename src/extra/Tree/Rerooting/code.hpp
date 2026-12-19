@@ -34,24 +34,41 @@ public:
         for (int i = n - 1; i >= 0; --i) {
             int x = q[i];
             T val = e;
-            for (int y : adj[x])
-                if (y != fa[x])
-                    val = op(val, lift(down[y], y, x));
-            down[x] = put(val, x);
+            bool has = false;
+            for (int y : adj[x]) {
+                if (y != fa[x]) {
+                    val = has ? op(val, down[y]) : down[y];
+                    has = true;
+                }
+            }
+            if (fa[x] != -1)
+                down[x] = lift(put(val, x), x, fa[x]);
         }
         for (int x : q) {
             int d = int(adj[x].size());
+            if (d == 0) {
+                ans[x] = put(e, x);
+                continue;
+            }
             pre.assign(1, e);
-            for (int y : adj[x])
-                pre.push_back(op(pre.back(), y == fa[x] ? up[x] : lift(down[y], y, x)));
-            ans[x] = put(pre.back(), x);
+            pre.reserve(d + 1);
+            for (int i = 0; i < d; ++i) {
+                int y = adj[x][i];
+                const T &v = y == fa[x] ? up[x] : down[y];
+                pre.push_back(i == 0 ? v : op(pre.back(), v));
+            }
+            ans[x] = put(pre[d], x);
             T suf = e;
             for (int i = d - 1; i >= 0; --i) {
                 int y = adj[x][i];
-                if (y != fa[x])
-                    up[y] = lift(put(op(pre[i], suf), x), x, y);
-                T val = y == fa[x] ? up[x] : lift(down[y], y, x);
-                suf = op(val, suf);
+                if (y != fa[x]) {
+                    T ex = i == d - 1 ? pre[i] : (i == 0 ? suf : op(pre[i], suf));
+                    up[y] = lift(put(ex, x), x, y);
+                }
+                if (i > 0) {
+                    const T &v = y == fa[x] ? up[x] : down[y];
+                    suf = i == d - 1 ? v : op(v, suf);
+                }
             }
         }
     }

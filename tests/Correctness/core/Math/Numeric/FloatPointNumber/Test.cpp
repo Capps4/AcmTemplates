@@ -288,6 +288,10 @@ int coreCases() {
         checkArithmetic(a, b);
         checkComparisons(a, b);
     }
+    FloatPointNumber<float> fa(1.0f), fb(1.0f + 1e-6f), fc(1.0f + 1e-3f);
+    CHECK(fa == fb && fa != fc);
+    FloatPointNumber<long double> la(1.0L), lb(1.0L + 1e-13L), lc(1.0L + 1e-9L);
+    CHECK(la == lb && la != lc);
     std::cout << "Float=FloatPointNumber<double>: constexpr/types, IEEE boundaries, comparisons, all std math, "
                  "100K random oracles and 10K exponent-range cases PASS; TEST_SEED=" << testSeed << '\n';
     return 0;

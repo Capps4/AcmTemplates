@@ -128,4 +128,5 @@ int main() {
             CHECK(r.state[x] == BellmanFord<int>::Finite and r.dis[x] == -x);
         }
     });
+    return 0;
 }

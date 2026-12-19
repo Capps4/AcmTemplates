@@ -7,8 +7,15 @@ class MonotonyStack {
     Cmp cmp;
 
 public:
-    MonotonyStack(const T& val, int id, Cmp cmp = {}) : cmp(std::move(cmp)) {
+    MonotonyStack(const T& val, int id, Cmp c = {}, int cap = 0) : cmp(std::move(c)) {
+        if (cap > 0)
+            st.reserve(cap);
         st.emplace_back(val, id);
+    }
+
+    void reserve(int cap) {
+        if (cap > 0)
+            st.reserve(cap);
     }
 
     // The initial sentinel must never satisfy cmp(sentinel, val).

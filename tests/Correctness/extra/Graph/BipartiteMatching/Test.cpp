@@ -119,4 +119,5 @@ int main() {
         for (int x = 0; x + 1 < n; ++x)
             CHECK(a.matchL[x] == x + 1);
     });
+    return 0;
 }

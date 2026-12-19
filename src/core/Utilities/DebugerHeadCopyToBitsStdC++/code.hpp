@@ -67,6 +67,19 @@ inline bool same(std::string_view a, std::string_view b) {
     return true;
 }
 
+inline char *init(std::string_view s);
+
+inline char *init(const char *s) {
+    if (s == nullptr) {
+        throw std::invalid_argument("debuger: null config");
+    }
+    return init(std::string_view(s));
+}
+
+inline char *init(std::nullptr_t) {
+    throw std::invalid_argument("debuger: null config");
+}
+
 inline char *init(std::string_view s) {
     Cfg a;
     while (not s.empty()) {
@@ -251,10 +264,34 @@ void agg(std::ostream &out, const T &a) {
 }
 
 template <class T>
+void big(std::ostream &out, T a) {
+    unsigned __int128 v = a;
+    if constexpr (std::is_same_v<T, __int128>) {
+        if (a < 0) {
+            out << '-';
+            v = 0 - v;
+        }
+    }
+    char s[40];
+    int n = 0;
+    do {
+        s[n++] = char('0' + int(v % 10));
+        v /= 10;
+    } while (v != 0);
+    while (n > 0) {
+        out << s[--n];
+    }
+}
+
+template <class T>
 void put(std::ostream &out, const T &a) {
     using U = std::remove_cv_t<T>;
     if constexpr (std::is_same_v<U, char>) {
         esc(out, std::string_view(&a, 1), '\'');
+    } else if constexpr (std::is_same_v<U, signed char> or std::is_same_v<U, unsigned char>) {
+        out << int(a);
+    } else if constexpr (std::is_same_v<U, __int128> or std::is_same_v<U, unsigned __int128>) {
+        big(out, a);
     } else if constexpr (Text<U>::value) {
         esc(out, std::string_view(a.data(), a.size()), '"');
     } else if constexpr (std::is_array_v<U> and

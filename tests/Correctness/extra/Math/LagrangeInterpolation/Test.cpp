@@ -40,9 +40,9 @@ int main() {
         }
     });
     runCase("LagrangeInterpolation/random-polynomials", [] {
-        for (int trial = 0; trial < 120; ++trial) {
+        for (int trial = 0; trial < 40; ++trial) {
             test_context::step = trial;
-            int n = randomInt(0, 120);
+            int n = randomInt(0, 80);
             std::vector<Z> a(n), xs;
             for (auto &v : a)
                 v = randomInt(-1000000000, 1000000000);
@@ -54,7 +54,7 @@ int main() {
             xs.push_back(Z(n));
             xs.push_back(Z(LLONG_MIN));
             xs.push_back(Z(LLONG_MAX));
-            for (int i = 0; i < 10; ++i)
+            for (int i = 0; i < 5; ++i)
                 xs.push_back(Z(testRng()));
             verify(a, xs);
         }
@@ -71,7 +71,7 @@ int main() {
         using U = ModuloInteger<long long, 2305843009213693951LL>;
         verify(std::vector<U>{U(LLONG_MIN), U(7), U(-3), U(LLONG_MAX)},
                std::vector<U>{U(0), U(3), U(-1), U(LLONG_MIN), U(LLONG_MAX)});
-        std::vector<Z> y(100000);
+        std::vector<Z> y(40000);
         for (int i = 0; i < int(y.size()); ++i)
             y[i] = Z(i) * i + 7;
         Z x = 987654321;

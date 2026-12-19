@@ -54,7 +54,7 @@ int coreCases() {
     CHECK(chain.work() && std::all_of(chain.ans.begin(), chain.ans.end(), [](bool value) { return value; }));
     chain.assign(n - 1, false);
     CHECK(!chain.work() && chain.ans.empty());
-    std::cout << "TwoSat exhaustive assignment oracle, repeated work, 200K implication chain PASS\n";
+    std::cout << "TwoSat exhaustive assignment oracle, repeated work, implication chain PASS\n";
     });
     return 0;
 }

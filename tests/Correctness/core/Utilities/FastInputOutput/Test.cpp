@@ -45,7 +45,10 @@ int coreCases() {
     *reader >> unchanged;
     CHECK(reader->fail() && reader->eof() && unchanged == 99);
     std::rewind(file); reader->clear();
-    // Buffered unread state has no data after EOF; clear allows a rewound FILE.
+    // clear() also drops any unread bytes buffered before a rewind.
+    *reader >> unchanged;
+    CHECK(*reader && unchanged == 0);
+    std::rewind(file); reader->clear();
     *reader >> unchanged;
     CHECK(*reader && unchanged == 0);
     reader.reset(); std::fclose(file);
@@ -69,9 +72,10 @@ int coreCases() {
     auto writer = std::make_unique<Qoutput>(file);
     std::ostringstream reference;
     for (auto value : expected) { *writer << value << '\n'; reference << value << '\n'; }
-    *writer << "view" << ' ' << true << ' ' << false << std::endl;
+    *writer << std::string_view("view") << ' ' << true << ' ' << false << std::endl;
     reference << "view 1 0\n";
-    *writer << 8 << ',' << 9 << ',' << 10 << '!'; reference << "8,9,10!";
+    *writer << 8 << ',' << 9 << ',' << 10 << ',' << 9999 << ',' << 10000 << '!';
+    reference << "8,9,10,9999,10000!";
     *writer << std::ends << std::flush; reference << '\0';
     CHECK(*writer);
     writer.reset(); // Destructor flushes before the borrowed FILE is closed.

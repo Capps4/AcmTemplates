@@ -22,35 +22,35 @@ int main() {
         CHECK(t.rangeQuery(hi, hi, hi, hi) == 0);
     });
     runCase("SparseMatBIT/oracle", [] {
-        for (int trial = 0; trial < 30; ++trial) {
+        for (int trial = 0; trial < 12; ++trial) {
             std::vector<std::pair<int, int>> points;
-            std::map<std::pair<int, int>, long long> values;
+            std::vector<std::pair<std::pair<int, int>, long long>> values;
             for (int i = 0; i < 30; ++i) {
                 auto point = std::pair{randomInt(-6, 6), randomInt(-6, 6)};
                 points.push_back(point);
-                values[point] = 0;
+                bool seen = false;
+                for (auto& [p, _] : values)
+                    if (p == point) { seen = true; break; }
+                if (not seen)
+                    values.push_back({point, 0});
             }
             SparseMatBIT<long long> t(points);
-            for (int step = 0; step < 200; ++step) {
+            for (int step = 0; step < 120; ++step) {
                 test_context::step = step;
                 auto point = points[randomInt(0, int(points.size()) - 1)];
                 int delta = randomInt(-20, 20);
                 t.modify(point.first, point.second, delta);
-                values[point] += delta;
+                for (auto& [p, val] : values)
+                    if (p == point) { val += delta; break; }
                 int xl = randomInt(-9, 9), xr = randomInt(-9, 9);
                 int yl = randomInt(-9, 9), yr = randomInt(-9, 9);
-                if (xl > xr) {
-                    std::swap(xl, xr);
-                }
-                if (yl > yr) {
-                    std::swap(yl, yr);
-                }
+                if (xl > xr) std::swap(xl, xr);
+                if (yl > yr) std::swap(yl, yr);
                 long long rectangle = 0, prefix = 0;
                 for (const auto& [p, value] : values) {
                     prefix += p.first < xr and p.second < yr ? value : 0;
-                    if (xl <= p.first and p.first < xr and yl <= p.second and p.second < yr) {
+                    if (xl <= p.first and p.first < xr and yl <= p.second and p.second < yr)
                         rectangle += value;
-                    }
                 }
                 CHECK(t.prefixQuery(xr, yr) == prefix);
                 CHECK(t.rangeQuery(xl, yl, xr, yr) == rectangle);

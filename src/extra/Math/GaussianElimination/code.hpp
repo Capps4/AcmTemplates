@@ -11,6 +11,40 @@ struct HasInverse<T, std::void_t<decltype(std::declval<const T &>().inv())>>
     : std::is_convertible<decltype(std::declval<const T &>().inv()), T> {};
 
 template <class T>
+struct Approx : std::is_floating_point<T> {};
+
+template <class T>
+struct Approx<std::complex<T>> : std::is_floating_point<T> {};
+
+template <class T>
+auto tol(const std::vector<std::vector<T>> &a, int l, int r) {
+    if constexpr (Approx<T>::value) {
+        auto mx = std::abs(T{});
+        for (const auto &row : a)
+            for (int j = l; j < r; ++j)
+                mx = std::max(mx, std::abs(row[j]));
+        using R = decltype(mx);
+        int k = std::max(1, std::max(int(a.size()), r));
+        return (mx * std::numeric_limits<R>::epsilon()) * R(64 * k);
+    } else {
+        (void)a;
+        (void)l;
+        (void)r;
+        return 0;
+    }
+}
+
+template <class T, class R>
+bool zero(const T &x, R eps) {
+    if constexpr (Approx<T>::value)
+        return std::abs(x) <= eps;
+    else {
+        (void)eps;
+        return x == T{};
+    }
+}
+
+template <class T>
 std::vector<int> elim(std::vector<std::vector<T>> &a, int m) {
     static_assert(!std::is_integral_v<T>,
                   "Gaussian elimination needs a field or floating-point type");
@@ -19,19 +53,28 @@ std::vector<int> elim(std::vector<std::vector<T>> &a, int m) {
     assert(w >= m);
     for (const auto &row : a)
         assert(int(row.size()) == w);
+    auto eps = tol(a, 0, m);
     std::vector<int> piv;
     piv.reserve(std::min(n, m));
     int r = 0;
     for (int c = 0; c < m and r < n; ++c) {
         int p = -1;
-        for (int row = r; row < n; ++row)
-            if (a[row][c] != T{}) {
-                if constexpr (std::is_floating_point_v<T>) {
-                    if (p == -1 or std::abs(a[row][c]) > std::abs(a[p][c]))
-                        p = row;
-                } else
+        if constexpr (Approx<T>::value) {
+            auto best = eps;
+            for (int row = r; row < n; ++row) {
+                auto v = std::abs(a[row][c]);
+                if (v > best) {
+                    best = v;
                     p = row;
+                }
             }
+        } else {
+            for (int row = r; row < n; ++row)
+                if (a[row][c] != T{}) {
+                    p = row;
+                    break;
+                }
+        }
         if (p == -1)
             continue;
         std::swap(a[p], a[r]);
@@ -52,6 +95,8 @@ std::vector<int> elim(std::vector<std::vector<T>> &a, int m) {
             if (v == T{})
                 continue;
             cur[c] = T{};
+            if (zero(v, eps))
+                continue;
             for (int j = c + 1; j < w; ++j)
                 cur[j] -= u[j] * v;
         }
@@ -72,14 +117,15 @@ struct GaussResult {
 
 template <class T>
 GaussResult<T> gauss(std::vector<std::vector<T>> &a, int m) {
+    int n = int(a.size()), w = n == 0 ? m : int(a[0].size());
+    auto eps = _ge::tol(a, m, w);
     GaussResult<T> res;
     res.piv = _ge::elim(a, m);
     res.rank = int(res.piv.size());
-    int n = int(a.size()), w = n == 0 ? m : int(a[0].size());
     for (int k = m; k < w; ++k) {
         bool ok = true;
         for (int i = res.rank; i < n; ++i)
-            if (a[i][k] != T{})
+            if (!_ge::zero(a[i][k], eps))
                 ok = false;
         res.status.push_back(!ok ? "NoSolution" : res.rank == m ? "OK" : "InfSolution");
         res.sol.emplace_back(ok ? m : 0);
@@ -102,12 +148,13 @@ std::string gauss(std::vector<std::vector<T>> &a) {
         return "OK";
     int n = int(a.size()), m = int(a[0].size());
     assert(m > n);
+    auto eps = _ge::tol(a, n, m);
     auto piv = _ge::elim(a, n);
     int r = int(piv.size());
     if (r < n) {
         for (int row = r; row < n; ++row)
             for (int c = n; c < m; ++c)
-                if (a[row][c] != T{})
+                if (!_ge::zero(a[row][c], eps))
                     return "NoSolution";
         return "InfSolution";
     }

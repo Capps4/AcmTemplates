@@ -102,6 +102,13 @@ int main() {
             edges.push_back(edge);
             checkGraph(a, edges);
         }
+        // Large undirected cycle (iterative Hierholzer stack-safety check).
+        constexpr int n = 4000;
+        UndirectedEulerRoad big(n);
+        for (int i = 0; i < n; ++i)
+            big.add(i, (i + 1) % n);
+        CHECK(big.work() == "EulerCircuit" and int(big.ans.size()) == n + 1 and
+              big.ans.front() == big.ans.back());
     });
     return 0;
 }

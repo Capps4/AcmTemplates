@@ -37,61 +37,66 @@ public:
         res.state.assign(n, Unreachable);
         res.dis.assign(n, 0);
         res.pre.assign(n, -1);
+        int m = int(ed.size());
+        std::vector<int> head(n + 1, 0);
+        for (const auto &e : ed)
+            ++head[e.x + 1];
+        for (int i = 0; i < n; ++i)
+            head[i + 1] += head[i];
+        std::vector<int> to(m), eid(m), pos(head.begin(), head.begin() + n);
+        std::vector<T> wt(m);
+        for (int id = 0; id < m; ++id) {
+            int k = pos[ed[id].x]++;
+            to[k] = ed[id].y;
+            wt[k] = ed[id].w;
+            eid[k] = id;
+        }
         res.state[s] = Finite;
-        std::vector<int> q;
-        int last = -1;
-        for (int k = 0; k < n; ++k) {
-            last = -1;
-            for (int id = 0; id < int(ed.size()); ++id) {
-                auto [x, y, w] = ed[id];
-                if (res.state[x] == Unreachable) {
-                    continue;
-                }
-                __int128_t d = res.dis[x] + w;
-                if (res.state[y] == Unreachable or d < res.dis[y]) {
-                    res.dis[y] = d;
-                    res.pre[y] = id;
-                    res.state[y] = Finite;
-                    last = y;
-                    if (k == n - 1) {
-                        q.push_back(y);
+        std::vector<int> cur{s}, nxt;
+        std::vector<char> in(n, 0);
+        nxt.reserve(n);
+        for (int k = 0; k < n and !cur.empty(); ++k) {
+            for (int x : cur) {
+                __int128_t dx = res.dis[x];
+                for (int e = head[x]; e < head[x + 1]; ++e) {
+                    int y = to[e];
+                    __int128_t d = dx + wt[e];
+                    if (res.state[y] == Unreachable or d < res.dis[y]) {
+                        res.dis[y] = d;
+                        res.pre[y] = eid[e];
+                        res.state[y] = Finite;
+                        if (!in[y]) {
+                            in[y] = 1;
+                            nxt.push_back(y);
+                        }
                     }
                 }
             }
-            if (last == -1) {
-                break;
-            }
+            for (int y : nxt)
+                in[y] = 0;
+            cur.swap(nxt);
+            nxt.clear();
         }
-        if (q.empty()) {
+        if (cur.empty())
             return res;
-        }
-        for (int k = 0; k < n; ++k) {
+        int last = cur.back();
+        for (int k = 0; k < n; ++k)
             last = ed[res.pre[last]].x;
-        }
         int x = last;
         do {
             res.cycle.push_back(res.pre[x]);
             x = ed[res.pre[x]].x;
         } while (x != last);
         std::reverse(res.cycle.begin(), res.cycle.end());
-
-        std::vector<std::vector<int>> g(n);
-        for (auto e : ed) {
-            g[e.x].push_back(e.y);
-        }
-        int cnt = 0;
-        for (int y : q) {
-            if (res.state[y] != NegativeInfinity) {
-                res.state[y] = NegativeInfinity;
-                q[cnt++] = y;
-            }
-        }
-        q.resize(cnt);
-        for (std::size_t i = 0; i < q.size(); ++i) {
-            for (int y : g[q[i]]) {
+        for (int y : cur)
+            res.state[y] = NegativeInfinity;
+        for (std::size_t i = 0; i < cur.size(); ++i) {
+            int u = cur[i];
+            for (int e = head[u]; e < head[u + 1]; ++e) {
+                int y = to[e];
                 if (res.state[y] != NegativeInfinity) {
                     res.state[y] = NegativeInfinity;
-                    q.push_back(y);
+                    cur.push_back(y);
                 }
             }
         }

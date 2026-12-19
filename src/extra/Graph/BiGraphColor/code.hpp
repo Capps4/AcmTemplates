@@ -6,14 +6,16 @@ struct BiGraphColor {
     bool isBiGraph = true;
 
     explicit BiGraphColor(const std::vector<std::vector<int>>& adj) : col(adj.size(), -1) {
+        std::vector<int> q;
+        q.reserve(adj.size());
+        std::size_t head = 0;
         for (int r = 0; r < int(adj.size()); ++r) {
-            if (col[r] != -1) {
+            if (col[r] != -1)
                 continue;
-            }
             col[r] = 0;
-            std::vector<int> q{r};
-            for (std::size_t i = 0; i < q.size(); ++i) {
-                int x = q[i];
+            q.push_back(r);
+            for (; head < q.size(); ++head) {
+                int x = q[head];
                 for (int y : adj[x]) {
                     assert(y >= 0 and y < int(adj.size()));
                     if (col[y] == -1) {

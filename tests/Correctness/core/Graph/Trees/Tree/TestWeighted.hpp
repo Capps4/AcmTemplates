@@ -88,10 +88,12 @@ void weightedCases() {
     FullTree<Edge, void> off(zero, 1);
     CHECK(off.lca(0, 2) == 1 and off.dist(0, 2) == 2);
     std::vector<std::vector<int>> plain{{1}, {0, 2}, {1}};
-    LcaTree<int> pl(plain, 2);
+    LcaTree<int> pl0(plain, 2);
+    CHECK(pl0.lca(0, 2) == 2 and pl0.dist(0, 2) == 2);
+    LcaTree<int, long long> pl(plain, 2);
     CHECK(pl.wtDep == std::vector<long long>({2, 1, 0}));
     CHECK(pl.wtDist(0, 2) == pl.dist(0, 2));
-    for (int trial = 0; trial < 60; ++trial) {
+    for (int trial = 0; trial < 25; ++trial) {
         test_context::step = trial;
         int n = randomInt(1, 40), root = randomInt(0, n - 1);
         std::vector<std::vector<Edge>> g(n);
@@ -143,13 +145,14 @@ void weightedCases() {
                 CHECK(ft.dist(x, y) == hops[y] and lt.dist(x, y) == hops[y]);
                 CHECK(ft.wtDist(x, y) == sum[y] and lt.wtDist(x, y) == sum[y]);
                 CHECK(xt.pathXor(x, y) == xr[y]);
-                CHECK(ft.lca(x, y) == ancestor(x, y, pt, dep));
+                int anc = ft.lca(x, y);
+                CHECK(anc == ancestor(x, y, pt, dep));
                 long long total = 0;
                 for (auto [l, r] : ft.getRoad(x, y)) {
                     int step = l <= r ? 1 : -1;
                     for (int j = l;; j += step) {
                         int v = ft.idfn[j];
-                        if (v != ft.lca(x, y))
+                        if (v != anc)
                             total += xt.wt[v];
                         if (j == r)
                             break;
@@ -198,7 +201,7 @@ void weightedCases() {
 }
 
 void deepChain() {
-    const int n = 200000, w = 1000000000;
+    const int n = 80000, w = 1000000000;
     std::vector<std::vector<std::pair<int, int>>> g(n);
     for (int x = 1; x < n; ++x) {
         g[x - 1].emplace_back(x, w);

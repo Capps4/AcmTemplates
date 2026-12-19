@@ -19,29 +19,37 @@ inline int modSqrt(long long a, int p) {
     };
     if (pow(a, (p - 1) / 2) != 1)
         return -1;
-    i64 x;
+    i64 x = 0;
     if (p % 4 == 3) {
         x = pow(a, (i64(p) + 1) / 4);
     } else {
-        int r = 0;
-        i64 q = p - 1, z = 2;
-        while (q % 2 == 0) {
-            q /= 2;
-            ++r;
-        }
-        while (pow(z, (p - 1) / 2) != p - 1)
-            ++z;
-        i64 g = pow(z, q), b = pow(a, q);
-        x = pow(a, (q + 1) / 2);
-        while (b != 1) {
-            int k = 0;
-            for (i64 t = b; t != 1; t = t * t % p)
-                ++k;
-            g = pow(g, i64(1) << (r - k - 1));
-            x = x * g % p;
-            g = g * g % p;
-            b = b * g % p;
-            r = k;
+        std::uint64_t rng = std::uint64_t(a) ^ (std::uint64_t(p) << 32) ^ 0x9e3779b97f4a7c15ULL;
+        i64 t = 0, w = 0;
+        while (true) {
+            rng = rng * 6364136223846793005ULL + 1442695040888963407ULL;
+            t = i64((rng >> 32) % std::uint64_t(p));
+            w = (t * t - a) % p;
+            if (w < 0)
+                w += p;
+            if (w == 0) {
+                x = t;
+                break;
+            }
+            if (pow(w, (p - 1) / 2) == p - 1) {
+                i64 r0 = 1, r1 = 0, b0 = t, b1 = 1;
+                for (i64 k = (i64(p) + 1) >> 1; k > 0; k >>= 1) {
+                    if (k & 1) {
+                        i64 n0 = (r0 * b0 + r1 * b1 % p * w) % p;
+                        r1 = (r0 * b1 + r1 * b0) % p;
+                        r0 = n0;
+                    }
+                    i64 n0 = (b0 * b0 + b1 * b1 % p * w) % p;
+                    b1 = 2 * b0 * b1 % p;
+                    b0 = n0;
+                }
+                x = r0;
+                break;
+            }
         }
     }
     return int(std::min(x, p - x));

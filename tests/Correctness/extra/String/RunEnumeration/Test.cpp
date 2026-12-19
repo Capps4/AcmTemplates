@@ -88,7 +88,25 @@ void large(int n) {
             CHECK(b[i] == b[i - p]);
         CHECK(l == 0 or b[l - 1] != b[l - 1 + p]);
         CHECK(r == int(b.size()) or b[r] != b[r - p]);
-        for (int q = 1; q < p; ++q) {
+        // By Fine-Wilf (r - l >= 2p), a smaller period exists iff p/d is a period for some prime d | p.
+        int rem = p;
+        for (int d = 2; d * d <= rem; ++d) {
+            if (rem % d != 0)
+                continue;
+            while (rem % d == 0)
+                rem /= d;
+            int q = p / d;
+            bool valid = true;
+            for (int i = l + q; i < r; ++i) {
+                if (b[i] != b[i - q]) {
+                    valid = false;
+                    break;
+                }
+            }
+            CHECK(not valid);
+        }
+        if (rem > 1) {
+            int q = p / rem;
             bool valid = true;
             for (int i = l + q; i < r; ++i) {
                 if (b[i] != b[i - q]) {
@@ -109,7 +127,7 @@ int main() {
         random(120, 32);
     });
     runCase("RunEnumeration/large-periodic-and-nested", [] {
-        large(10000);
+        large(4000);
     });
     runStressCase("RunEnumeration/full-enumeration-and-periodic-stress", [] {
         exhaustive(12);

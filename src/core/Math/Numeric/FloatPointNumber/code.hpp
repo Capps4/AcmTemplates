@@ -5,7 +5,7 @@
 template <class T>
 class FloatPointNumber {
     static_assert(std::is_floating_point_v<T>);
-    static constexpr T EPS = T(1E-12);
+    static constexpr T EPS = std::is_same_v<T, float> ? T(1E-5f) : T(1E-12);
     inline static int prec = 10;
     inline static std::string buf;
     T x{};
@@ -54,7 +54,7 @@ public:
     }
 
     constexpr FloatPointNumber &operator/=(FloatPointNumber v) & {
-        x = T(static_cast<long double>(x) / static_cast<long double>(v.x));
+        x /= v.x;
         return *this;
     }
 

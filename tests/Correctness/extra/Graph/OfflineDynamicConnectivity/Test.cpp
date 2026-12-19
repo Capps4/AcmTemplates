@@ -95,4 +95,5 @@ int main() {
         }
         a.work([](int t, const RollbackDSU &d) { CHECK(d.size(0) == t + 1); });
     });
+    return 0;
 }

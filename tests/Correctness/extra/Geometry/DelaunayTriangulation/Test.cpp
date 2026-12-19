@@ -65,6 +65,9 @@ int main() {
             }
 
             Delaunay d(ps);
+            for (int i = 0; i < n; ++i) {
+                CHECK(d.vertex[i] and d.vertex[i]->from == i);
+            }
             std::set<Triangle> actual;
             std::vector<bool> covered(n);
             for (auto e : d.face) {

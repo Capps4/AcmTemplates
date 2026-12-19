@@ -5,13 +5,14 @@
 template <class T>
 class DirectedMST {
     static_assert(std::is_integral_v<T> and std::is_signed_v<T> and sizeof(T) <= 8);
+    using W = std::conditional_t<sizeof(T) <= 4, long long, __int128_t>;
     struct Edge {
         int x, y;
         T w;
     };
     struct Node {
         int l = -1, r = -1;
-        __int128_t w = 0, tag = 0;
+        W w = 0, tag = 0;
     };
     struct Heap {
         std::vector<Node> a{};
@@ -19,13 +20,13 @@ class DirectedMST {
 
         void push(int x) {
             auto &v = a[x];
+            if (v.tag == 0)
+                return;
             v.w += v.tag;
-            if (v.l != -1) {
+            if (v.l != -1)
                 a[v.l].tag += v.tag;
-            }
-            if (v.r != -1) {
+            if (v.r != -1)
                 a[v.r].tag += v.tag;
-            }
             v.tag = 0;
         }
 
@@ -34,9 +35,8 @@ class DirectedMST {
             while (x != -1 and y != -1) {
                 push(x);
                 push(y);
-                if (a[x].w > a[y].w) {
+                if (a[x].w > a[y].w)
                     std::swap(x, y);
-                }
                 st.push_back(x);
                 x = a[x].r;
             }
@@ -57,9 +57,8 @@ class DirectedMST {
         }
     };
     struct Cycle {
-        int x;
+        int x, beg, end;
         std::size_t snap;
-        std::vector<int> ids;
     };
     int n;
     std::vector<Edge> ed{};
@@ -88,25 +87,26 @@ public:
         h.a.resize(ed.size());
         std::vector<int> hp(n, -1), seen(n, -1), path(n), ids(n), in(n, -1);
         for (int id = 0; id < int(ed.size()); ++id) {
+            if (ed[id].x == ed[id].y or ed[id].y == root)
+                continue;
             h.a[id].w = ed[id].w;
             hp[ed[id].y] = h.meld(hp[ed[id].y], id);
         }
         RollbackDSU dsu(n);
         std::vector<Cycle> cyc;
+        std::vector<int> cids;
         Result res;
         seen[root] = root;
         for (int s = 0; s < n; ++s) {
             int x = dsu.find(s), cnt = 0;
             while (seen[x] == -1) {
-                while (hp[x] != -1 and dsu.find(ed[hp[x]].x) == x) {
+                while (hp[x] != -1 and dsu.find(ed[hp[x]].x) == x)
                     hp[x] = h.pop(hp[x]);
-                }
-                if (hp[x] == -1) {
+                if (hp[x] == -1)
                     return std::nullopt;
-                }
                 int id = hp[x];
                 h.push(id);
-                __int128_t w = h.a[id].w;
+                W w = h.a[id].w;
                 res.cost += w;
                 h.a[id].tag -= w;
                 hp[x] = h.pop(id);
@@ -124,25 +124,25 @@ public:
                     x = dsu.find(x);
                     hp[x] = hp0;
                     seen[x] = -1;
-                    cyc.push_back({x, snap, {ids.begin() + cnt, ids.begin() + end}});
+                    int beg = int(cids.size());
+                    cids.insert(cids.end(), ids.begin() + cnt, ids.begin() + end);
+                    cyc.push_back({x, beg, int(cids.size()), snap});
                 }
             }
-            for (int i = 0; i < cnt; ++i) {
+            for (int i = 0; i < cnt; ++i)
                 in[dsu.find(ed[ids[i]].y)] = ids[i];
-            }
         }
         for (auto it = cyc.rbegin(); it != cyc.rend(); ++it) {
             int id = in[it->x];
             dsu.rollback(it->snap);
-            for (int e : it->ids) {
-                in[dsu.find(ed[e].y)] = e;
-            }
+            for (int i = it->beg; i < it->end; ++i)
+                in[dsu.find(ed[cids[i]].y)] = cids[i];
             in[dsu.find(ed[id].y)] = id;
         }
+        res.edges.reserve(n > 0 ? n - 1 : 0);
         for (int x = 0; x < n; ++x) {
-            if (x != root) {
+            if (x != root)
                 res.edges.push_back(in[x]);
-            }
         }
         return res;
     }

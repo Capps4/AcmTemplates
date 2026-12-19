@@ -17,19 +17,14 @@ class LiChaoTree {
             return;
         }
         int mid = l + (r - l) / 2;
-        bool left = cmp(val(id, l), val(t[p], l));
-        bool midv = cmp(val(id, mid), val(t[p], mid));
-        if (midv) {
+        if (cmp(val(id, mid), val(t[p], mid)))
             std::swap(t[p], id);
-        }
-        if (l == r) {
+        if (l == r)
             return;
-        }
-        if (left != midv) {
+        if (cmp(val(id, l), val(t[p], l)))
             put(p * 2, l, mid, id);
-        } else {
+        else if (cmp(val(id, r), val(t[p], r)))
             put(p * 2 + 1, mid + 1, r, id);
-        }
     }
 
     void insert(int p, int l, int r, int u, int v, int id) {
@@ -38,40 +33,42 @@ class LiChaoTree {
             return;
         }
         int mid = l + (r - l) / 2;
-        if (u <= mid) {
+        if (u <= mid)
             insert(p * 2, l, mid, u, v, id);
-        }
-        if (v > mid) {
+        if (v > mid)
             insert(p * 2 + 1, mid + 1, r, u, v, id);
-        }
     }
 
-    int query(int p, int l, int r, int x) const {
-        int ans = t[p];
-        if (l != r) {
-            int mid = l + (r - l) / 2;
-            int id = x <= mid ? query(p * 2, l, mid, x) : query(p * 2 + 1, mid + 1, r, x);
-            if (id != 0 and (ans == 0 or cmp(val(id, x), val(ans, x)))) {
+    void ask(int p, int l, int r, int x, int &ans, typename Line::Value &best) const {
+        int id = t[p];
+        if (id != 0) {
+            auto v = val(id, x);
+            if (ans == 0 or cmp(v, best)) {
                 ans = id;
+                best = v;
             }
         }
-        return ans;
+        if (l == r)
+            return;
+        int mid = l + (r - l) / 2;
+        if (x <= mid)
+            ask(p * 2, l, mid, x, ans, best);
+        else
+            ask(p * 2 + 1, mid + 1, r, x, ans, best);
     }
 
 public:
-    explicit LiChaoTree(const std::vector<Key>& xs, Cmp cmp = {})
-        : keys(xs), t(4 * std::max(std::size_t(1), xs.size()), 0), cmp(std::move(cmp)) {
-        for (std::size_t i = 1; i < keys.size(); ++i) {
+    explicit LiChaoTree(const std::vector<Key>& xs, Cmp c = {})
+        : keys(xs), t(4 * std::max(std::size_t(1), xs.size()), 0), cmp(std::move(c)) {
+        for (std::size_t i = 1; i < keys.size(); ++i)
             assert(keys[i - 1] < keys[i]);
-        }
     }
 
     // Half-open indices [l, r) in the registered key set.
     void insert(int l, int r, Line line) {
         assert(0 <= l and l <= r and r <= int(keys.size()));
-        if (l == r) {
+        if (l == r)
             return;
-        }
         a.push_back(std::move(line));
         insert(1, 0, int(keys.size()) - 1, l, r - 1, int(a.size()));
     }
@@ -79,9 +76,11 @@ public:
     Line queryLine(Key key) const {
         auto it = std::lower_bound(keys.begin(), keys.end(), key);
         assert(it != keys.end() and *it == key);
-        int id = query(1, 0, int(keys.size()) - 1, int(it - keys.begin()));
-        assert(id != 0);
-        return a[id - 1];
+        int ans = 0;
+        typename Line::Value best{};
+        ask(1, 0, int(keys.size()) - 1, int(it - keys.begin()), ans, best);
+        assert(ans != 0);
+        return a[ans - 1];
     }
 
     typename Line::Value query(Key key) const { return queryLine(key)[key]; }

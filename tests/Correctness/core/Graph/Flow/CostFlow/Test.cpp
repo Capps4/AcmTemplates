@@ -144,7 +144,7 @@ int coreCases() {
     CostFlow<int, int> chain(128);
     for (int x = 1; x < chain.n; ++x) chain.add(x - 1, x, 1, -1);
     CHECK(chain.work(0, chain.n - 1) == std::pair<int, int>(1, -(chain.n - 1)));
-    std::cout << "CostFlow 5000 exhaustive-flow graph oracles, 3 modes, limits/repeated/rerouting, numeric errors, negative cycles, 200K chain PASS\n";
+    std::cout << "CostFlow exhaustive-flow graph oracles, 3 modes, limits/repeated/rerouting, numeric errors, negative cycles, chain PASS\n";
     return 0;
 }
 

@@ -1,9 +1,5 @@
 #pragma once
 #include "CaseSupport.hpp"
-#include "../../src/core/String/AcAutomaton/code.hpp"
-#include "../../src/core/String/SuffixAutomaton/code.hpp"
-#include "../../src/extra/String/ExSuffixAutomaton/code.hpp"
-#include "../../src/extra/String/PalindromeAutomaton/code.hpp"
 
 namespace automata_test {
 std::array<int, 4> cases{};
@@ -87,6 +83,7 @@ void matching(const A &a, const std::vector<std::string> &ss, const std::string 
         CHECK((p == 0 and l == 0) or (p > 0 and a.len[a.link[p]] < l and l <= a.len[p]));
     }
 }
+#ifdef AUTOMATA_TEST_SAM
 template <int D = 2, char Base = 'a'>
 void samCase(const std::string &s) {
     ++cases[1];
@@ -151,6 +148,8 @@ void samCase(const std::string &s) {
     } else if constexpr (D == 256)
         matching(a, {s}, s + std::string("\0\xff\x80", 3));
 }
+#endif
+#ifdef AUTOMATA_TEST_EXSAM
 template <int D = 2, char Base = 'a'>
 void exCase(const std::vector<std::string> &ss) {
     ++cases[2];
@@ -207,6 +206,8 @@ void exCase(const std::vector<std::string> &ss) {
     } else if constexpr (D == 256)
         matching(a, ss, std::string("\0\xff\x80\0\x01", 5));
 }
+#endif
+#ifdef AUTOMATA_TEST_AC
 template <int D = 2, char Base = 'a'>
 void acCase(const std::vector<std::string> &ps, const std::string &text) {
     ++cases[0];
@@ -291,6 +292,8 @@ void acCase(const std::vector<std::string> &ps, const std::string &text) {
     }
     CHECK(weighted == expected and cnt[0] == int(text.size()) + 1);
 }
+#endif
+#ifdef AUTOMATA_TEST_PAM
 template <int D = 2, char Base = 'a'>
 void pamCase(const std::string &s) {
     ++cases[3];
@@ -350,6 +353,8 @@ void pamCase(const std::string &s) {
             if (q)
                 CHECK(a.len[q] == a.len[p] + 2);
 }
+#endif
+#ifdef AUTOMATA_TEST_EXSAM
 void branches() {
     ++cases[2];
     ctx = "ExSAM branching prefixes";
@@ -377,9 +382,12 @@ void branches() {
         CHECK(p and raw[*p] == n);
     }
 }
+#endif
 void large(int which) {
+    (void)which;
     int n = 128;
     std::string s(n, 'a');
+#ifdef AUTOMATA_TEST_SAM
     if (which == 1) {
         ++cases[1];
         ctx = "SAM bounded repeated chars";
@@ -429,6 +437,8 @@ void large(int which) {
             CHECK(full and raw[*full] == 1);
         }
     }
+#endif
+#ifdef AUTOMATA_TEST_AC
     if (which == 0) {
         ++cases[0];
         ctx = "AC bounded deep failure chain";
@@ -451,6 +461,8 @@ void large(int which) {
         for (int p = 1; p <= n; ++p)
             CHECK(cnt[p] == n - p + 1);
     }
+#endif
+#ifdef AUTOMATA_TEST_EXSAM
     if (which == 2) {
         ++cases[2];
         ctx = "ExSAM bounded repeated duplicate source";
@@ -471,6 +483,8 @@ void large(int which) {
         for (int p = 1; p <= n; ++p)
             CHECK(raw[p] == 2LL * (n - a.len[p] + 1));
     }
+#endif
+#ifdef AUTOMATA_TEST_PAM
     if (which == 3) {
         ++cases[3];
         ctx = "PAM bounded deep suffix chain";
@@ -490,20 +504,34 @@ void large(int which) {
         }
         CHECK(sum == 1LL * n * (n + 1) / 2);
     }
+#endif
 }
 
 int suite(int which) {
     const std::vector<std::string> fixed{"", "a", "b", "aa", "ab", "ba", "bb", "abb", "abbb", "aba", "ababa", "aaaaaa", "ababab", "aabbab", "bbabba"};
     for (const auto &s : fixed) {
+#ifdef AUTOMATA_TEST_AC
         if (which == 0) acCase({"", s, s, "a", "b"}, s + s);
+#endif
+#ifdef AUTOMATA_TEST_SAM
         if (which == 1) samCase(s);
+#endif
+#ifdef AUTOMATA_TEST_EXSAM
         if (which == 2) exCase({"", s, s, "ab", "ba"});
+#endif
+#ifdef AUTOMATA_TEST_PAM
         if (which == 3) pamCase(s);
+#endif
     }
+#ifdef AUTOMATA_TEST_SAM
     if (which == 1)
         for (const auto &s : words(4)) samCase(s);
+#endif
+#ifdef AUTOMATA_TEST_PAM
     if (which == 3)
         for (const auto &s : words(5)) pamCase(s);
+#endif
+#ifdef AUTOMATA_TEST_AC
     if (which == 0) {
         auto pool = words(2);
         for (const auto &a : pool)
@@ -511,6 +539,8 @@ int suite(int which) {
                 for (const auto &s : pool) acCase({a, b, a, ""}, s);
         acCase({}, "abba");
     }
+#endif
+#ifdef AUTOMATA_TEST_EXSAM
     if (which == 2) {
         auto pool = words(2);
         for (const auto &a : pool)
@@ -519,6 +549,7 @@ int suite(int which) {
         exCase({"", "", ""});
         branches();
     }
+#endif
     auto randText = [](int n, int d) {
         std::string s;
         for (int i = 0; i < n; ++i) s += char('a' + randomInt(0, d - 1));
@@ -526,23 +557,41 @@ int suite(int which) {
     };
     for (int it = 0; it < 8; ++it) {
         auto s = randText(randomInt(0, 40), 2);
+        (void)s;
+#ifdef AUTOMATA_TEST_SAM
         if (which == 1) samCase(s);
+#endif
+#ifdef AUTOMATA_TEST_PAM
         if (which == 3) pamCase(s);
+#endif
         std::vector<std::string> group;
         for (int j = 0, n = randomInt(0, 6); j < n; ++j)
             group.push_back(randText(randomInt(0, 20), 2));
+        (void)group;
+#ifdef AUTOMATA_TEST_EXSAM
         if (which == 2) exCase(group);
+#endif
+#ifdef AUTOMATA_TEST_AC
         if (which == 0) acCase(group, randText(randomInt(0, 60), 2));
+#endif
     }
     for (int it = 0; it < 8; ++it) {
         std::string a, b;
         for (int i = 0, n = randomInt(0, 24); i < n; ++i) a += char(randomInt(0, 255));
         for (int i = 0, n = randomInt(0, 24); i < n; ++i) b += char(randomInt(0, 255));
         a += std::string("\0\xff\x80\0", 4);
+#ifdef AUTOMATA_TEST_AC
         if (which == 0) acCase<256, 0>({"", a, b, a}, b + a);
+#endif
+#ifdef AUTOMATA_TEST_SAM
         if (which == 1) samCase<256, 0>(a);
+#endif
+#ifdef AUTOMATA_TEST_EXSAM
         if (which == 2) exCase<256, 0>({"", a, b, a});
+#endif
+#ifdef AUTOMATA_TEST_PAM
         if (which == 3) pamCase<256, 0>(a);
+#endif
     }
     large(which);
     std::cout << "AUTOMATON_CASES " << cases[which] << " PASS\n";

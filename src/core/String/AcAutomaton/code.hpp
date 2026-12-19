@@ -53,19 +53,22 @@ public:
     void build() {
         if (done)
             return;
+        order.reserve(son.size());
         order.push_back(0);
         for (int y : son[0])
             if (y)
                 order.push_back(y);
         for (int i = 1; i < int(order.size()); ++i) {
             int p = order[i];
+            auto &cur = son[p];
+            const auto &fail = son[link[p]];
             for (int v = 0; v < D; ++v) {
-                int y = son[p][v];
+                int y = cur[v];
                 if (y) {
-                    link[y] = son[link[p]][v];
+                    link[y] = fail[v];
                     order.push_back(y);
                 } else
-                    son[p][v] = son[link[p]][v];
+                    cur[v] = fail[v];
             }
         }
         done = true;

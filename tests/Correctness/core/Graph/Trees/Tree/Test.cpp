@@ -63,10 +63,11 @@ int coreCases() {
         for (int x = 0; x < n; ++x) for (int y = x; y != -1; y = parent[y]) ++size[y];
         FullTree<int> tree(graph, root);
         CHECK(tree.fa == parent && tree.dep == depth && tree.size == size);
-        CHECK(std::vector<long long>(depth.begin(), depth.end()) == tree.wtDep);
+        static_assert(std::is_same_v<typename _tree::WeightType<int>::type, void>);
         for (int x = 0; x < n; ++x) {
             CHECK(tree.idfn[tree.dfn[x]] == x);
             for (int y = 0; y < n; ++y) CHECK(tree.isAncestor(x, y) == isAncestor(x, y, parent));
+            CHECK(tree.kthAncestor(x, -1) == -1 && tree.kthAncestor(x, -n) == -1);
             for (int k = 0; k <= n + 1; ++k) {
                 int expected = x; for (int step = 0; step < k && expected != -1; ++step) expected = parent[expected];
                 CHECK(tree.kthAncestor(x, k) == expected);

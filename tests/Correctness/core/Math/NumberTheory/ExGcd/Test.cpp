@@ -22,7 +22,7 @@ int coreCases() {
     verify(LLONG_MAX, LLONG_MAX - 1);
     for (int trial = 0; trial < 16; ++trial)
         verify(testRng() % 1000000000000ULL, testRng() % 1000000000000ULL);
-    std::cout << "100K Bezout/gcd oracles, zero/extreme inputs and constexpr passed\n";
+    std::cout << "Bezout/gcd oracles, zero/extreme inputs and constexpr passed\n";
     return 0;
 }
 

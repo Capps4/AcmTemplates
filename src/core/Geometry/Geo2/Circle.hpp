@@ -19,11 +19,12 @@ struct Circle {
         auto o = a + (v.rot90() * u.len2() - u.rot90() * v.len2()) / (-d);
         return {o, o.dist(a)};
     }
+    static constexpr long double PI = 3.14159265358979323846264338327950288L;
     auto area() const {
-        return std::acos(T(-1)) * r * r;
+        return T(PI) * r * r;
     }
     auto perimeter() const {
-        return std::acos(T(-1)) * r * T(2);
+        return T(PI) * r * T(2);
     }
     Location loc(Point<T> p) const {
         T d = o.dist2(p), r2 = r * r;

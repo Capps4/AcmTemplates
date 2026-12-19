@@ -76,7 +76,10 @@ public:
     }
 
     std::vector<int> getOrder() const {
-        std::vector<int> cnt(len[last] + 1), ord(len.size());
+        int lim = 0;
+        for (int d : len)
+            lim = std::max(lim, d);
+        std::vector<int> cnt(lim + 1), ord(len.size());
         for (int d : len)
             ++cnt[d];
         for (int i = 1; i < int(cnt.size()); ++i)

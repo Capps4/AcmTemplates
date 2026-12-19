@@ -12,6 +12,6 @@
 
 两个版本均公开 `key_type = K`、`mapped_type = V`，供通用映射识别；迭代器仍返回具有 `.key`、`.value` 的 Entry，const 遍历不复制 value。
 
-SBT 仅插入重平衡，查询/删除 O(h)，不保证删除后的 h=O(log size)，完整遍历 O(N)。离线增删/查询/排名 O(log U)、遍历 O(U)、初始化排序 O(U log U) 上界；U 为候选键数。
+SBT 插入与删除均维持重平衡，高度严格 O(log size)，查询/增删/排名 O(log size)，完整遍历 O(N)。离线增删/查询/排名 O(log U)、遍历 O(U)、初始化排序 O(U log U) 上界；U 为候选键数。
 
 [使用示例](../../../../../tests/Correctness/core/DataStructures/Map/TreeMap/Demo.cpp)。

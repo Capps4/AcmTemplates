@@ -43,9 +43,12 @@ struct UndirectedEulerRoad : XorGraph {
         if (!odd.empty()) {
             beg = odd.front();
         }
-        std::vector<bool> vis(edg.size(), false);
+        std::vector<char> vis(edg.size(), 0);
         if (n != 0) {
-            std::vector<int> st{beg};
+            ans.reserve(edg.size() + 1);
+            std::vector<int> st;
+            st.reserve(edg.size() + 1);
+            st.push_back(beg);
             while (!st.empty()) {
                 int x = st.back();
                 while (cur[x] < int(adj[x].size()) and vis[adj[x][cur[x]]]) {
@@ -56,7 +59,7 @@ struct UndirectedEulerRoad : XorGraph {
                     st.pop_back();
                 } else {
                     int id = adj[x][cur[x]++];
-                    vis[id] = true;
+                    vis[id] = 1;
                     st.push_back(x ^ edg[id]);
                 }
             }

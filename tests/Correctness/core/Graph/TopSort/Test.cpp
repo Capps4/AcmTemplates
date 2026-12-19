@@ -50,7 +50,7 @@ int coreCases() {
     for (int x = 0; x + 1 < int(longChain.size()); ++x) longChain[x].push_back(x + 1);
     auto order = topSort(longChain);
     CHECK(order.size() == longChain.size() && order.front() == 0 && order.back() == 127);
-    std::cout << "TopSort exhaustive/Floyd oracle, multigraph, move-only edges, 200K chain PASS\n";
+    std::cout << "TopSort exhaustive/Floyd oracle, multigraph, move-only edges, chain PASS\n";
     return 0;
 }
 

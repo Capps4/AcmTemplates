@@ -5,10 +5,10 @@ class SegmentTreeBeats {
     using i64 = long long;
     using i128 = __int128_t;
     struct Node {
+        i128 add = 0;
         i64 sum = 0, mn = 0, mx = 0;
         i64 smn = 0, smx = 0;
-        i128 add = 0;
-        int len = 0, cmn = 0, cmx = 0;
+        int cmn = 0, cmx = 0;
     };
     int n;
     std::vector<Node> t;
@@ -18,7 +18,6 @@ class SegmentTreeBeats {
         const auto& a = t[p * 2];
         const auto& b = t[p * 2 + 1];
         v.sum = i64(i128(a.sum) + b.sum);
-        v.len = a.len + b.len;
         v.mn = std::min(a.mn, b.mn);
         v.mx = std::max(a.mx, b.mx);
         v.cmn = (a.mn == v.mn ? a.cmn : 0) + (b.mn == v.mn ? b.cmn : 0);
@@ -29,8 +28,8 @@ class SegmentTreeBeats {
 
     void init(int p, int l, int r, const std::vector<i64>& a) {
         if (r - l == 1) {
-            t[p] = {a[l], a[l], a[l], std::numeric_limits<i64>::max(),
-                    std::numeric_limits<i64>::lowest(), 0, 1, 1, 1};
+            t[p] = {0, a[l], a[l], a[l], std::numeric_limits<i64>::max(),
+                    std::numeric_limits<i64>::lowest(), 1, 1};
             return;
         }
         int m = l + (r - l) / 2;
@@ -61,30 +60,42 @@ class SegmentTreeBeats {
         v.mn = x;
     }
 
-    void plus(int p, i64 x) {
+    void plus(int p, i64 x, int len) {
         auto& v = t[p];
-        v.sum = i64(i128(v.sum) + i128(x) * v.len);
+        v.sum = i64(i128(v.sum) + i128(x) * len);
         v.mn += x;
         v.mx += x;
-        if (v.cmn < v.len) {
+        if (v.cmn < len) {
             v.smn += x;
         }
-        if (v.cmx < v.len) {
+        if (v.cmx < len) {
             v.smx += x;
         }
         v.add += x;
     }
 
-    void down(int p) {
+    void down(int p, int l, int r) {
         auto& v = t[p];
-        for (int c : {p * 2, p * 2 + 1}) {
-            auto& u = t[c];
+        int m = l + (r - l) / 2;
+        if (v.add == 0) {
+            for (int c : {p * 2, p * 2 + 1}) {
+                if (t[c].mx > v.mx)
+                    cap(c, v.mx);
+                if (t[c].mn < v.mn)
+                    low(c, v.mn);
+            }
+            return;
+        }
+        int cs[2] = {p * 2, p * 2 + 1}, lens[2] = {m - l, r - m};
+        for (int k = 0; k < 2; ++k) {
+            auto& u = t[cs[k]];
+            int len = lens[k];
             i128 lo = i128(u.mn) + v.add, hi = i128(u.mx) + v.add;
-            i128 sl = u.smn, sh = u.smx, sum = i128(u.sum) + v.add * u.len;
-            if (u.cmn < u.len) {
+            i128 sl = u.smn, sh = u.smx, sum = i128(u.sum) + v.add * len;
+            if (u.cmn < len) {
                 sl += v.add;
             }
-            if (u.cmx < u.len) {
+            if (u.cmx < len) {
                 sh += v.add;
             }
             // Stale child extrema can leave i64 before the parent's clamps apply.
@@ -116,28 +127,38 @@ class SegmentTreeBeats {
         v.add = 0;
     }
 
-    void edit(int p, int l, int r, int ql, int qr, i64 x, int op) {
-        if (r <= ql or qr <= l or (op == 0 and t[p].mx <= x) or (op == 1 and t[p].mn >= x)) {
-            return;
+    template <int Op>
+    void edit(int p, int l, int r, int ql, int qr, i64 x) {
+        if constexpr (Op == 0) {
+            if (t[p].mx <= x)
+                return;
+        } else if constexpr (Op == 1) {
+            if (t[p].mn >= x)
+                return;
         }
         if (ql <= l and r <= qr) {
-            if (op == 2) {
-                plus(p, x);
+            int len = r - l;
+            if constexpr (Op == 2) {
+                plus(p, x, len);
                 return;
-            }
-            if (op == 0 and (t[p].cmx == t[p].len or t[p].smx < x)) {
-                cap(p, x);
-                return;
-            }
-            if (op == 1 and (t[p].cmn == t[p].len or x < t[p].smn)) {
-                low(p, x);
-                return;
+            } else if constexpr (Op == 0) {
+                if (t[p].cmx == len or t[p].smx < x) {
+                    cap(p, x);
+                    return;
+                }
+            } else {
+                if (t[p].cmn == len or x < t[p].smn) {
+                    low(p, x);
+                    return;
+                }
             }
         }
-        down(p);
+        down(p, l, r);
         int m = l + (r - l) / 2;
-        edit(p * 2, l, m, ql, qr, x, op);
-        edit(p * 2 + 1, m, r, ql, qr, x, op);
+        if (ql < m)
+            edit<Op>(p * 2, l, m, ql, qr, x);
+        if (m < qr)
+            edit<Op>(p * 2 + 1, m, r, ql, qr, x);
         up(p);
     }
 
@@ -161,21 +182,21 @@ public:
     void chmin(int l, int r, i64 x) {
         test(l, r);
         if (l < r) {
-            edit(1, 0, n, l, r, x, 0);
+            edit<0>(1, 0, n, l, r, x);
         }
     }
 
     void chmax(int l, int r, i64 x) {
         test(l, r);
         if (l < r) {
-            edit(1, 0, n, l, r, x, 1);
+            edit<1>(1, 0, n, l, r, x);
         }
     }
 
     void add(int l, int r, i64 x) {
         test(l, r);
         if (l < r) {
-            edit(1, 0, n, l, r, x, 2);
+            edit<2>(1, 0, n, l, r, x);
         }
     }
 
@@ -190,7 +211,7 @@ private:
         if (ql <= l and r <= qr) {
             return {t[p].sum, t[p].mn, t[p].mx};
         }
-        down(p);
+        down(p, l, r);
         int m = l + (r - l) / 2;
         if (qr <= m) {
             return qry(p * 2, l, m, ql, qr);

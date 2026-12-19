@@ -125,13 +125,18 @@ int coreCases() {
         CHECK(map[2].value == 0);
         map[2].value = 4;
     }
-#ifndef __clang__
+    {
+        // Moving leaves moved-from empty without holding a pool ref, so clear() reclaims the pool immediately.
+        Impl<int, 17, 4> a;
+        for (u64 x = 0; x < 4; ++x) a[x] = int(x);
+        auto b = std::move(a);
+        b.clear();
+        for (u64 x = 10; x < 14; ++x) b[x] = int(x);
+        CHECK(!a(0) && b(10) == 10 && b(13) == 13);
+    }
     static_assert(sizeof(HashMap<int>) > 0);
+    static_assert(_hashmap::prm(_hashmap::sqr(100)) && _hashmap::prm(_hashmap::sqr(5000000)));
     HashMap<int, 100, 200> alias;
-#else
-    // Clang C++17 cannot use std::sqrt to form the compile-time random modulus.
-    Impl<int, 97, 200> alias;
-#endif
     alias[~u64(0)] = 17;
     CHECK(alias(~u64(0)) == 17);
     {
@@ -157,7 +162,7 @@ int coreCases() {
         CHECK(value and !*value and !map(2));
         int cnt = 0; for (auto [key, val] : map) { CHECK(key == 1 and !val); ++cnt; } CHECK(cnt == 1);
     }
-    std::cout << "HashMap 150K interleaved-owner oracle, moves/clears/collisions/full pool, Original iterator copies, resource reset, optional-value lookup PASS\n";
+    std::cout << "HashMap interleaved-owner oracle, moves/clears/collisions/full pool, iterator copies, resource reset, optional-value lookup PASS\n";
     return 0;
 }
 

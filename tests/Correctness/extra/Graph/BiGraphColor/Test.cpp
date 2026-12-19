@@ -47,5 +47,22 @@ int main() {
             }
             check(g);
         }
+        // Deep bipartite path and odd cycle (stack-safety check).
+        constexpr int n = 4000;
+        std::vector<std::vector<int>> path(n);
+        for (int i = 1; i < n; ++i) {
+            path[i - 1].push_back(i);
+            path[i].push_back(i - 1);
+        }
+        BiGraphColor bp(path);
+        CHECK(bp.isBiGraph);
+        for (int i = 0; i < n; ++i)
+            CHECK(bp.col[i] == (bp.col[0] ^ (i & 1)));
+        path.push_back({0, n - 1});
+        path[0].push_back(n);
+        path[n - 1].push_back(n);
+        BiGraphColor odd(path);
+        CHECK(not odd.isBiGraph);
     });
+    return 0;
 }

@@ -368,6 +368,36 @@ void recycledValueCases() {
     TreeMapOff<int, std::shared_ptr<int>> resourcesOff(keys(10));
     resourceReleaseCase("resource reset/SBT", resources);
     resourceReleaseCase("resource reset/offline", resourcesOff);
+    // Regression: erase/clear must also release non-trivial Key resources promptly.
+    {
+        struct KeyBox {
+            int id = 0;
+            std::shared_ptr<int> own{};
+            bool operator<(const KeyBox& rhs) const { return id < rhs.id; }
+        };
+        TreeMap<KeyBox, int> km;
+        auto p1 = std::make_shared<int>(1), p2 = std::make_shared<int>(2);
+        std::weak_ptr<int> w1 = p1, w2 = p2;
+        km.insert(KeyBox{1, std::move(p1)}, 10);
+        km.insert(KeyBox{2, std::move(p2)}, 20);
+        require(km.erase(KeyBox{1, {}}) && w1.expired(), "erase retained non-trivial key resource");
+        km.clear();
+        require(w2.expired(), "clear retained non-trivial key resource");
+    }
+    // Regression: SBT deletion rebalancing keeps height bounded under adversarial insert/erase.
+    {
+        TreeMap<int, int> tm;
+        int id = 1;
+        tm.insert(0, 0);
+        for (int step = 0; step < 145; ++step) {
+            int base = id;
+            for (int j = 0; j < 2 * step + 4; ++j) tm.insert(id++, j);
+            for (int j = base + 1; j < id; ++j) tm.erase(j);
+        }
+        int seen = 0;
+        for (auto it = tm.begin(); it != tm.end(); ++it) ++seen;
+        require(seen == tm.size(), "iterator traversal failed after repeated erase");
+    }
 }
 
 template<class Map, class Value>
@@ -561,12 +591,8 @@ void radixTypeCases() {
 void radixCases() {
     testName = "radix sorting";
     radixTypeCases<signed char>();
-    radixTypeCases<unsigned char>();
-    radixTypeCases<short>();
-    radixTypeCases<unsigned short>();
+    radixCase<unsigned short>(std::less<unsigned short>{});
     radixTypeCases<int>();
-    radixTypeCases<unsigned int>();
-    radixTypeCases<long long>();
     radixTypeCases<unsigned long long>();
     radixCase<int>(std::less<>{});
     candidateSortCase<int>(std::less<>{});

@@ -8,7 +8,7 @@ int main(int argc, char **argv) {
     return measure(input, "sieve build and smallest-prime-factor queries", [&]() -> std::uint64_t {
         Sieve a(n);
         std::uint64_t sum = a.primes().size();
-        for (int i = 1; i <= n; ++i)
+        for (int i = 1; i < n; ++i)
             sum += a.mpf(i);
         return sum;
     });

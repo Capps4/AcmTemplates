@@ -1,12 +1,13 @@
 #include "../../../../Support/CaseSupport.hpp"
+#include "../../../../../src/core/String/SuffixAutomaton/code.hpp"
+#define AUTOMATA_TEST_SAM
 #include "../../../../Support/AutomataSupport.hpp"
-
+#include "../../../../Support/TestSupport.hpp"
+#include <memory>
 
 int coreCases() {
     return automata_test::suite(1);
 }
-
-#include "../../../../Support/AutomataSupport.hpp"
 
 namespace boundary_cases {
 
@@ -45,10 +46,6 @@ int run() {
 }
 }
 
-#include "../../../../../src/core/String/SuffixAutomaton/code.hpp"
-#include "../../../../Support/TestSupport.hpp"
-#include <memory>
-
 namespace callback_cases {
 
 int run() {
@@ -80,8 +77,6 @@ int run() {
     return 0;
 }
 }
-
-#include "../../../../../src/core/String/SuffixAutomaton/code.hpp"
 
 namespace example_cases {
 

@@ -11,14 +11,19 @@ T lagrangeInterpolation(const std::vector<T> &y, T x) {
     if (x.val() < n)
         return y[int(x.val())];
     auto &cb = Comb<T>::shared(n - 1);
-    std::vector<T> pre(n + 1, T(1));
-    for (int i = 0; i < n; ++i)
-        pre[i + 1] = pre[i] * (x - T(i));
-    T suf = 1, res = 0;
+    const T one(1);
+    std::vector<T> pre(n + 1, one);
+    T cur = x;
+    for (int i = 0; i < n; ++i) {
+        pre[i + 1] = pre[i] * cur;
+        cur -= one;
+    }
+    T suf = one, res = 0;
     for (int i = n - 1; i >= 0; --i) {
         T val = y[i] * pre[i] * suf * cb.ijc(i) * cb.ijc(n - i - 1);
-        res += (n - i - 1) % 2 ? -val : val;
-        suf *= x - T(i);
+        res += (n - i - 1) & 1 ? -val : val;
+        cur += one;
+        suf *= cur;
     }
     return res;
 }

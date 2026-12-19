@@ -11,7 +11,7 @@ int main(int argc, char **argv) {
     return measure(input, "COW snapshots, additive merge and signed views: narrow / wide ranges",
                    [&]() -> std::uint64_t {
                        using S = SparseSegTree<Info, long long, Tag>;
-                       S::clearInit(0, lim, 1);
+                       S::clearInit(0, lim, input.n * 96);
                        S base;
                        base.modify(0, lim, Tag{1});
                        // Shared branches make merges traverse overlap and retain frozen roots.

@@ -23,18 +23,25 @@ public:
         n = std::max(n, 2 * size());
         _mpf.assign(n, 0);
         _ps.clear();
-        _ps.reserve(n / 10);
-        for (std::size_t i = 2; i < n; ++i) {
+        if (n <= 2)
+            return;
+        _ps.reserve(n / 10 + 4);
+        _ps.push_back(2);
+        for (std::size_t i = 2; i < n; i += 2)
+            _mpf[i] = 2;
+        for (std::size_t i = 3; i < n; i += 2) {
             if (!_mpf[i]) {
                 _ps.push_back(int(i));
                 _mpf[i] = int(i);
             }
-            for (int p : _ps) {
+            int lim = _mpf[i];
+            for (std::size_t k = 1; k < _ps.size(); ++k) {
+                int p = _ps[k];
                 auto prod = std::uint64_t(i) * p;
                 if (prod >= n)
                     break;
                 _mpf[std::size_t(prod)] = p;
-                if (p == _mpf[i])
+                if (p == lim)
                     break;
             }
         }
@@ -68,16 +75,22 @@ public:
             } while (rest % p == 0);
             ps.emplace_back(T(p), cnt);
         };
-        // Only trial-divide until the remainder fits the precomputed table.
-        for (int p : _ps) {
-            if (rest < size() or std::uint64_t(p) > rest / p)
+        // Strip factor 2 without division; then trial-divide odd primes until rest fits table.
+        if ((rest & 1) == 0) {
+            int tz = __builtin_ctzll(rest);
+            rest >>= tz;
+            ps.emplace_back(T(2), tz);
+        }
+        for (std::size_t k = 1; k < _ps.size(); ++k) {
+            std::uint64_t p = std::uint64_t(_ps[k]);
+            if (rest < size() or p * p > rest)
                 break;
             if (rest % p == 0)
                 take(p);
         }
-        // All smaller primes were tested; fallback supports an empty/small table.
-        for (std::uint64_t d = std::max<std::uint64_t>(2, size()); rest >= size() and d <= rest / d;
-             ++d) {
+        // All smaller odd primes were tested; fallback supports an empty/small table.
+        for (std::uint64_t d = std::max<std::uint64_t>(3, size() | 1);
+             rest >= size() and d <= rest / d; d += 2) {
             if (rest % d == 0)
                 take(d);
         }

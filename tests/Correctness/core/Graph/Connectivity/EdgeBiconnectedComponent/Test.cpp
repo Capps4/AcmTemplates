@@ -70,7 +70,7 @@ int coreCases() {
     CHECK(cycle.cntBlock == 1 && cycle.g[0].empty());
     auto owned = EdgeBC(std::vector<std::vector<int>>{{1}, {0}});
     CHECK(owned.cutDeg == std::vector<int>({1, 1}));
-    std::cout << "EdgeBC exhaustive edge-removal oracle, loops/parallel edges, 200K chain/cycle PASS\n";
+    std::cout << "EdgeBC exhaustive edge-removal oracle, loops/parallel edges, chain/cycle PASS\n";
     });
     return 0;
 }

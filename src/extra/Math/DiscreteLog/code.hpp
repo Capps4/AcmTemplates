@@ -26,21 +26,36 @@ inline long long discreteLog(long long a, long long b, int m) {
         ++add;
     }
     int n = int(std::sqrt(m)) + 1;
-    i64 mul = 1, val = b;
-    std::unordered_map<int, int> tab;
-    tab.reserve(n + 1);
+    std::uint32_t sz = 4;
+    while (sz < std::uint32_t(2 * (n + 1)))
+        sz <<= 1;
+    std::uint32_t mask = sz - 1;
+    std::vector<int> key(sz, -1), val(sz);
+    auto slot = [&](int k) {
+        return (std::uint32_t(k) * 2654435761u) & mask;
+    };
+    i64 mul = 1, baby = b;
     for (int j = 0; j <= n; ++j) {
         // Keeping the largest j minimizes i*n-j at the first matching block.
-        tab[int(val)] = j;
-        val = val * a % m;
+        int k = int(baby);
+        std::uint32_t h = slot(k);
+        while (key[h] != -1 and key[h] != k)
+            h = (h + 1) & mask;
+        key[h] = k;
+        val[h] = j;
+        baby = baby * a % m;
         if (j < n)
             mul = mul * a % m;
     }
     for (int i = 1; i <= n; ++i) {
         cur = cur * mul % m;
-        auto it = tab.find(int(cur));
-        if (it != tab.end())
-            return i64(i) * n - it->second + add;
+        int k = int(cur);
+        std::uint32_t h = slot(k);
+        while (key[h] != -1) {
+            if (key[h] == k)
+                return i64(i) * n - val[h] + add;
+            h = (h + 1) & mask;
+        }
     }
     return -1;
 }

@@ -3,28 +3,23 @@
 
 template <class T>
 class ExCrt {
+    static_assert(std::is_integral_v<T> and std::is_signed_v<T> and sizeof(T) <= 8);
     std::vector<std::pair<T, T>> q{};
-    using I = __int128;
+    using U = unsigned __int128;
 
-    static I norm(I x, I m) {
-        x %= m;
-        return x < 0 ? x + m : x;
-    }
-
-    static I gcd(I a, I b, I& x, I& y) {
+    static long long gcd(long long a, long long b, long long &x, long long &y) {
         if (b == 0) {
             x = 1;
             y = 0;
             return a;
         }
-        I g = gcd(b, a % b, y, x);
+        long long g = gcd(b, a % b, y, x);
         y -= a / b * x;
         return g;
     }
 
 public:
     void insert(T a, T mod) {
-        static_assert(std::is_integral_v<T> and std::is_signed_v<T> and sizeof(T) <= 8);
         assert(mod > 0);
         q.emplace_back(a, mod);
     }
@@ -33,20 +28,27 @@ public:
     T get() {
         auto eq = std::move(q);
         q.clear();
-        I res = 0, mod = 1;
+        long long res = 0, mod = 1;
         for (auto [a, m] : eq) {
-            I x = 0, y = 0, g = gcd(mod, m, x, y);
-            I d = norm(I(a) - res, m);
-            if (d % g != 0) {
+            long long m64 = m;
+            long long am = static_cast<long long>(a) % m64;
+            if (am < 0)
+                am += m64;
+            long long d = am - res % m64;
+            if (d < 0)
+                d += m64;
+            long long x = 0, y = 0, g = gcd(mod, m64, x, y);
+            if (d % g != 0)
                 return -1;
-            }
-            I k = norm(x * (d / g), I(m) / g);
-            I nxt = mod / g * m;
-            if (nxt > std::numeric_limits<T>::max()) {
+            long long mg = m64 / g;
+            x %= mg;
+            if (x < 0)
+                x += mg;
+            long long k = static_cast<long long>(U(x) * (d / g) % mg);
+            if (mod / g > std::numeric_limits<T>::max() / m64)
                 throw std::overflow_error("ExCrt modulus exceeds result type");
-            }
-            res = norm(res + mod * k, nxt);
-            mod = nxt;
+            res += mod * k;
+            mod = (mod / g) * m64;
         }
         return T(res);
     }

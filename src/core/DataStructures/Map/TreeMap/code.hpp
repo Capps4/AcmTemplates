@@ -228,6 +228,8 @@ class TreeMap : public MapApi<Key, Value, TreeMap<Key, Value, Compare>> {
 
     void drop(u32 u) {
         this->wipe(u, u + 1);
+        if constexpr (!std::is_trivially_destructible_v<Key>)
+            ns[u].key = Key{};
         ns[u].l = free;
         free = u;
     }
@@ -277,17 +279,19 @@ class TreeMap : public MapApi<Key, Value, TreeMap<Key, Value, Compare>> {
         }
         ns[u].l = take(ns[u].l, dst);
         --ns[u].sz;
-        return u;
+        return bal(u, true);
     }
 
     u32 cut(u32 u, const Key &key, bool &del) {
         if (!u)
             return 0;
-        if (comp(key, ns[u].key))
+        bool side = false;
+        if (comp(key, ns[u].key)) {
             ns[u].l = cut(ns[u].l, key, del);
-        else if (comp(ns[u].key, key))
+            side = true;
+        } else if (comp(ns[u].key, key)) {
             ns[u].r = cut(ns[u].r, key, del);
-        else {
+        } else {
             del = true;
             if (!ns[u].l or !ns[u].r) {
                 u32 son = ns[u].l ? ns[u].l : ns[u].r;
@@ -296,8 +300,10 @@ class TreeMap : public MapApi<Key, Value, TreeMap<Key, Value, Compare>> {
             }
             ns[u].r = take(ns[u].r, u);
         }
-        if (del)
-            --ns[u].sz; // No deletion rebalance.
+        if (del) {
+            --ns[u].sz;
+            u = bal(u, side);
+        }
         return u;
     }
 
@@ -399,6 +405,9 @@ public:
 
     void clear() {
         this->wipe(1, used + 1);
+        if constexpr (!std::is_trivially_destructible_v<Key>)
+            for (u32 i = 1; i <= used; ++i)
+                ns[i].key = Key{};
         root = free = used = 0;
     }
 
@@ -524,7 +533,10 @@ class TreeMapOff : public MapApi<Key, Value, TreeMapOff<Key, Value, Compare>> {
 public:
     explicit TreeMapOff(std::vector<Key> vs, Compare cmp = {})
         : comp(std::move(cmp)), keys(std::move(vs)) {
-        keys = std::move(keys) | seq::sorted(comp);
+        if constexpr (std::is_same_v<Compare, std::less<Key>>)
+            keys = std::move(keys) | seq::sorted(std::less<>{});
+        else
+            keys = std::move(keys) | seq::sorted(comp);
         keys.erase(std::unique(keys.begin(), keys.end(),
                                [&](const Key &a, const Key &b) {
                                    return !comp(a, b);

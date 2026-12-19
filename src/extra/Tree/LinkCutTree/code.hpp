@@ -64,7 +64,6 @@ class LinkCutTree {
             t[b].fa = y;
         }
         up(y);
-        up(x);
     }
 
     void sply(int x) {
@@ -78,14 +77,17 @@ class LinkCutTree {
         for (auto it = stk.rbegin(); it != stk.rend(); ++it) {
             down(*it);
         }
-        while (not top(x)) {
-            y = t[x].fa;
-            int z = t[y].fa;
-            if (not top(y)) {
-                bool same = (t[y].ch[1] == x) == (t[z].ch[1] == y);
-                rot(same ? y : x);
+        if (not top(x)) {
+            while (not top(x)) {
+                y = t[x].fa;
+                int z = t[y].fa;
+                if (not top(y)) {
+                    bool same = (t[y].ch[1] == x) == (t[z].ch[1] == y);
+                    rot(same ? y : x);
+                }
+                rot(x);
             }
-            rot(x);
+            up(x);
         }
     }
 
@@ -108,17 +110,6 @@ class LinkCutTree {
         flip(x);
     }
 
-    int find(int x) {
-        acc(x);
-        down(x);
-        while (t[x].ch[0] != -1) {
-            x = t[x].ch[0];
-            down(x);
-        }
-        sply(x);
-        return x;
-    }
-
     void test(int x) const {
         assert(0 <= x and x < int(t.size()));
     }
@@ -135,16 +126,22 @@ public:
     bool connected(int x, int y) {
         test(x);
         test(y);
-        return x == y or find(x) == find(y);
+        if (x == y)
+            return true;
+        root(x);
+        acc(y);
+        return t[x].fa != -1;
     }
 
     bool link(int x, int y) {
         test(x);
         test(y);
-        root(x);
-        if (find(y) == x) {
+        if (x == y)
             return false;
-        }
+        root(x);
+        acc(y);
+        if (t[x].fa != -1)
+            return false;
         t[x].fa = y;
         return true;
     }
@@ -152,6 +149,8 @@ public:
     bool cut(int x, int y) {
         test(x);
         test(y);
+        if (x == y)
+            return false;
         root(x);
         acc(y);
         if (t[y].ch[0] != x or t[x].ch[1] != -1) {
@@ -165,7 +164,7 @@ public:
 
     void modify(int x, Info v) {
         test(x);
-        acc(x);
+        sply(x);
         t[x].val = std::move(v);
         up(x);
     }
@@ -173,11 +172,12 @@ public:
     std::optional<Info> query(int x, int y) {
         test(x);
         test(y);
+        if (x == y)
+            return t[x].val;
         root(x);
-        if (find(y) != x) {
-            return std::nullopt;
-        }
         acc(y);
+        if (t[x].fa == -1)
+            return std::nullopt;
         return t[y].pre;
     }
 };

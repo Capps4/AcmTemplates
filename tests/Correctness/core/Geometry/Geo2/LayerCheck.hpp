@@ -1,7 +1,9 @@
+#pragma once
 #ifndef GEO2_TEST_LAYER
 #define GEO2_TEST_LAYER 4
 #endif
 
+#ifndef GEO2_LAYER_CHECK_EMBEDDED
 #if GEO2_TEST_LAYER == 1
 #include "../../../../../src/core/Geometry/Geo2/PointVec.hpp"
 #elif GEO2_TEST_LAYER == 2
@@ -14,7 +16,9 @@
 #include "../../../../Support/TestSupport.hpp"
 #include "../../../../Support/CaseSupport.hpp"
 #include <sstream>
+#endif
 
+namespace layer_check {
 using i64 = long long;
 
 template <class T>
@@ -117,7 +121,7 @@ void checkLayer() {
 #endif
 }
 
-int isolatedCase() {
+inline int run() {
     checkLayer<i64>();
     checkLayer<double>();
     checkLayer<Float>();
@@ -127,8 +131,12 @@ int isolatedCase() {
     std::cout << "Geo2 layer " << GEO2_TEST_LAYER << ": global API, scalar types, container access PASS\n";
     return 0;
 }
+} // namespace layer_check
+
+#ifndef GEO2_LAYER_CHECK_EMBEDDED
 int main() {
     std::string id = "Geo2/header-layer-" + std::to_string(GEO2_TEST_LAYER);
-    runCase(id.c_str(), [] { CHECK(isolatedCase() == 0); });
+    runCase(id.c_str(), [] { CHECK(layer_check::run() == 0); });
     return 0;
 }
+#endif

@@ -1,5 +1,6 @@
 """Run bounded correctness suites; retain evidence, never executables or logs."""
 import concurrent.futures
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -14,7 +15,8 @@ from contextlib import nullcontext
 import tools as config
 from tools.Common import (ROOT, FLAGS, compiler, digest, execute, headers, manifest,
                           test_path, snapshot, ProcessError, cached_program, cache_program,
-                          include_digests, includes_current, build_signature)
+                          cached_object, cache_object, pch_flags, can_use_pch, can_localize,
+                          localize_objects, include_digests, includes_current, build_signature)
 
 
 def module_jobs(name, profile, modules=None):
@@ -57,7 +59,23 @@ def current(record, job=None, actual_digests=None):
         return False
 
 
-def compile_job(job, comp, build, record, activity=None, compile_limit=None, actual_digests=None):
+def collect_includes(dep_path, skip=(), used_pch=False):
+    text = Path(dep_path).read_text().replace('\\\n', ' ')
+    skip_set = {Path(p).resolve() for p in skip}
+    actual = set()
+    for name in shlex.split(text.split(':', 1)[1]):
+        path = Path(name).resolve()
+        if path.is_file() and path not in skip_set and not path.is_relative_to(config.CACHE):
+            actual.add(path)
+    if used_pch:
+        for rel in ('Headers/Headers.hpp', 'Headers/Std.hpp'):
+            p = (ROOT / rel).resolve()
+            if p.is_file():
+                actual.add(p)
+    return actual
+
+
+def compile_job(job, comp, build, record, activity=None, compile_limit=None, actual_digests=None, pch=None):
     sig = build_signature(job['sources'], comp, FLAGS[job['profile']], ROOT / 'tools/Run.py')
     record['buildSignature'] = sig
     cached = cached_program(job['id'], sig, actual_digests)
@@ -69,6 +87,7 @@ def compile_job(job, comp, build, record, activity=None, compile_limit=None, act
         return target
     if activity:
         activity(job['id'], '等待编译')
+    use_pch = pch if (pch and can_use_pch(job['sources'])) else None
     with compile_limit or nullcontext():
         folder = build / job['id']
         folder.mkdir(parents=True)
@@ -76,18 +95,14 @@ def compile_job(job, comp, build, record, activity=None, compile_limit=None, act
         start = time.monotonic()
         for i, source in enumerate(job['sources']):
             obj, dep = folder / f'{i}.o', folder / f'{i}.d'
-            command = [comp['path'], *FLAGS[job['profile']], '-MD', '-MF', str(dep),
+            command = [comp['path'], *FLAGS[job['profile']], *(use_pch or ()), '-MD', '-MF', str(dep),
                        '-c', str(source), '-o', str(obj)]
             record.update(phase='compile', command=command)
             if activity:
                 activity(job['id'], '编译 ' + source.name)
             execute(command, timeout=config.COMPILE_TIMEOUT)
             objects.append(str(obj))
-            text = dep.read_text().replace('\\\n', ' ')
-            for name in shlex.split(text.split(':', 1)[1]):
-                path = Path(name).resolve()
-                if path.is_file():
-                    actual.add(path)
+            actual.update(collect_includes(dep, used_pch=bool(use_pch)))
         target = folder / 'program'
         command = [comp['path'], *FLAGS[job['profile']], *objects, '-o', str(target)]
         record.update(phase='link', command=command)
@@ -99,6 +114,234 @@ def compile_job(job, comp, build, record, activity=None, compile_limit=None, act
         target = cache_program(job['id'], sig, target, record['actualIncludes'])
         record['compileCached'] = False
         return target
+
+
+def entry_symbol(job_id):
+    return 'ctl_entry_' + hashlib.sha256(job_id.encode()).hexdigest()[:16]
+
+
+def compile_shard_object(job, comp, build, record, activity=None, compile_limit=None, actual_digests=None, pch=None):
+    sym = entry_symbol(job['id'])
+    sig = build_signature(job['sources'], comp, FLAGS[job['profile']], ROOT / 'tools/Run.py')
+    sig['entry'] = sym
+    record['buildSignature'] = sig
+    cached = cached_object('obj/' + job['id'], sig, actual_digests)
+    if cached:
+        obj, includes = cached
+        record.update(compileMs=0, compileCached=True, actualIncludes=includes)
+        if activity:
+            activity(job['id'], '复用对象，待分片运行')
+        return obj, sym
+    if activity:
+        activity(job['id'], '等待编译')
+    use_pch = pch if (pch and can_use_pch(job['sources'])) else None
+    with compile_limit or nullcontext():
+        folder = build / ('obj-' + sym)
+        folder.mkdir(parents=True)
+        objects, actual = [], set()
+        start = time.monotonic()
+        for i, source in enumerate(job['sources']):
+            obj, dep = folder / f'{i}.o', folder / f'{i}.d'
+            if i == 0:
+                wrap = folder / 'entry.cpp'
+                wrap.write_text('#define main ctl_entry_main\n#include ' + json.dumps(str(source)) +
+                                '\n#undef main\nextern "C" int ' + sym + '() { return ctl_entry_main(); }\n',
+                                encoding='utf-8')
+                src_arg, skip = wrap, (wrap,)
+            else:
+                src_arg, skip = source, ()
+            command = [comp['path'], *FLAGS[job['profile']], *(use_pch or ()), '-MD', '-MF', str(dep),
+                       '-c', str(src_arg), '-o', str(obj)]
+            record.update(phase='compile', command=command)
+            if activity:
+                activity(job['id'], '编译 ' + source.name)
+            execute(command, timeout=config.COMPILE_TIMEOUT)
+            objects.append(obj)
+            actual.update(collect_includes(dep, skip=skip, used_pch=bool(use_pch)))
+        localized = folder / 'localized.o'
+        record.update(phase='link', command=['ld', '-r', sym])
+        if activity:
+            activity(job['id'], '局部化符号')
+        localize_objects(objects, sym, localized)
+        record['compileMs'] = (time.monotonic() - start) * 1000
+        record['actualIncludes'] = {str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p): digest(p) for p in sorted(actual)}
+        obj_path = cache_object('obj/' + job['id'], sig, localized, record['actualIncludes'])
+        record['compileCached'] = False
+        return obj_path, sym
+
+
+def link_shard(label, profile, comp, entries, build, compile_limit=None):
+    sig = {'shard': label, 'profile': profile, 'compiler': comp, 'flags': list(FLAGS[profile]),
+           'objects': [[job['id'], sym, digest(obj)] for job, _, obj, sym in entries],
+           'driver': digest(ROOT / 'tools/Run.py')}
+    cached = cached_program('shard/' + label, sig)
+    if cached:
+        return cached[0], 0.0
+    with compile_limit or nullcontext():
+        folder = build / ('shard-' + hashlib.sha256(label.encode()).hexdigest()[:12])
+        folder.mkdir(parents=True)
+        decls = '\n'.join(f'extern "C" int {sym}();' for _, _, _, sym in entries)
+        cases = '\n'.join(
+            f'        if (id == {json.dumps(job["id"])}) rc = {sym}();'
+            for job, _, _, sym in entries)
+        drv = folder / 'driver.cpp'
+        drv.write_text(f'''#include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <iostream>
+#include <string>
+{decls}
+int main(int argc, char **argv) {{
+    auto flags = std::cout.flags();
+    auto prec = std::cout.precision();
+    auto fill = std::cout.fill();
+    for (int i = 1; i < argc; ++i) {{
+        std::string id(argv[i]);
+        std::cout.clear();
+        std::cout.flags(flags);
+        std::cout.precision(prec);
+        std::cout.fill(fill);
+        std::cerr.clear();
+        std::fflush(stdout);
+        std::fflush(stderr);
+        std::cout << "\\nCTL_JOB_BEGIN " << id << std::endl;
+        auto t0 = std::chrono::steady_clock::now();
+        int rc = 2;
+{cases}
+        auto t1 = std::chrono::steady_clock::now();
+        std::cout.flush();
+        std::cerr.flush();
+        std::fflush(stdout);
+        std::fflush(stderr);
+        std::cout.flags(flags);
+        std::cout.precision(prec);
+        std::cout.fill(fill);
+        double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
+        std::cout << "\\nCTL_JOB_END " << id << " " << rc << " " << ms << std::endl;
+        if (rc != 0) return rc;
+    }}
+    return 0;
+}}
+''', encoding='utf-8')
+        drv_o = folder / 'driver.o'
+        target = folder / 'shard'
+        start = time.monotonic()
+        execute([comp['path'], *FLAGS[profile], '-c', str(drv), '-o', str(drv_o)], timeout=config.COMPILE_TIMEOUT)
+        execute([comp['path'], *FLAGS[profile], str(drv_o), *[str(obj) for _, _, obj, _ in entries], '-o', str(target)],
+                timeout=config.COMPILE_TIMEOUT)
+        link_ms = (time.monotonic() - start) * 1000
+        return cache_program('shard/' + label, sig, target, {}), link_ms
+
+
+def category_of(name, modules):
+    parts = Path(modules[name]['path']).parts
+    return '/'.join(parts[1:3]) if len(parts) >= 3 else parts[0]
+
+
+def prepare_shard_job(job, comp, seed, build, activity=None, compile_limit=None, actual_digests=None, pch=None):
+    record = {'id': job['id'], 'module': job['module'], 'profile': job['profile'],
+              'status': 'failed', 'phase': 'dependencies', 'caseIds': []}
+    try:
+        if activity:
+            activity(job['id'], '读取依赖')
+        sig = signature(job, comp, seed)
+        record['signature'] = sig
+        obj, sym = compile_shard_object(job, comp, build, record, activity, compile_limit, actual_digests, pch)
+        return job, record, obj, sym
+    except Exception as exc:
+        failure(record, exc)
+        return job, record, None, None
+    finally:
+        if activity:
+            activity(job['id'], None)
+
+
+def execute_shard(label, profile, prepared, comp, seed, build, activity=None, compile_limit=None, actual_digests=None, pch=None):
+    out_records = []
+    if not prepared:
+        return out_records
+    prepared = sorted(prepared, key=lambda item: item[0]['id'])
+    try:
+        shard_bin, link_ms = link_shard(label, profile, comp, prepared, build, compile_limit)
+        if link_ms > 0:
+            share = link_ms / len(prepared)
+            for _, rec, _, _ in prepared:
+                rec['compileMs'] = rec.get('compileMs', 0) + share
+    except Exception:
+        # Automatic fallback to per-module standalone build/run if shard linking fails.
+        for job, _, _, _ in prepared:
+            out_records.append(verify_job(job, comp, seed, build, activity, compile_limit, actual_digests, pch))
+        return out_records
+
+    remaining = list(prepared)
+    while remaining:
+        ids = [job['id'] for job, _, _, _ in remaining]
+        cmd = [str(shard_bin), *ids]
+        if activity:
+            activity(label, f'分片运行 ({len(ids)})')
+        env = {'TEST_SEED': str(seed), 'TEST_CASE': config.TEST_CASE or ''}
+        try:
+            res = execute(cmd, timeout=max(config.TEST_TIMEOUT, 30 * len(ids)), env=env)
+            stdout, err_exc = res.stdout, None
+        except ProcessError as exc:
+            stdout, err_exc = exc.stdout, exc
+        finally:
+            if activity:
+                activity(label, None)
+        chunks = re.split(r'^CTL_JOB_BEGIN (\S+)\n', stdout, flags=re.M)
+        by_id = {}
+        for i in range(1, len(chunks), 2):
+            by_id[chunks[i]] = chunks[i + 1] if i + 1 < len(chunks) else ''
+        next_remaining = []
+        failed_here = False
+        for job, rec, obj, sym in remaining:
+            if failed_here:
+                next_remaining.append((job, rec, obj, sym))
+                continue
+            body = by_id.get(job['id'])
+            if body is None:
+                if err_exc is not None:
+                    next_remaining.append((job, rec, obj, sym))
+                else:
+                    failure(rec, RuntimeError('Shard output missing job: ' + job['id']))
+                    out_records.append(rec)
+                continue
+            end_m = re.search(r'^CTL_JOB_END ' + re.escape(job['id']) + r' (-?\d+) ([\d.eE+-]+)\s*$', body, re.M)
+            if not end_m or int(end_m.group(1)) != 0:
+                failed_here = True
+                rec.update(phase='run', command=[str(shard_bin), job['id']])
+                if err_exc is not None:
+                    scoped_err = ProcessError([str(shard_bin), job['id']], body, err_exc.stderr,
+                                              err_exc.returncode, err_exc.timeout)
+                    failure(rec, scoped_err)
+                else:
+                    rc = int(end_m.group(1)) if end_m else 1
+                    failure(rec, ProcessError([str(shard_bin), job['id']], body, '', rc))
+                out_records.append(rec)
+                continue
+            rec['processMs'] = float(end_m.group(2))
+            rec['caseIds'] = re.findall(r'^CASE_PASS (.+)$', body, re.M)
+            durations = re.findall(r'^CASE_TIME (\S+) ([\d.eE+-]+)$', body, re.M)
+            rec['caseMs'] = {ident: float(ms) for ident, ms in durations}
+            try:
+                if rec['caseIds'] and (set(rec['caseIds']) != set(rec['caseMs']) or
+                        any(not 0 <= ms < float('inf') for ms in rec['caseMs'].values())):
+                    raise RuntimeError('Case timing evidence is incomplete or invalid')
+                rec['runMs'] = sum(rec['caseMs'].values())
+                if signature(job, comp, seed) != rec['signature']:
+                    raise RuntimeError('Inputs changed during verification; rerun')
+                rec.update(status='passed', phase='complete')
+                rec.pop('command', None)
+            except Exception as exc:
+                failure(rec, exc)
+            out_records.append(rec)
+        if not next_remaining or len(next_remaining) == len(remaining):
+            for job, rec, _, _ in next_remaining:
+                failure(rec, err_exc or RuntimeError('Shard did not execute job: ' + job['id']))
+                out_records.append(rec)
+            break
+        remaining = next_remaining
+    return out_records
 
 
 def failure(record, error):
@@ -119,7 +362,7 @@ def failure(record, error):
     return record
 
 
-def verify_job(job, comp, seed, build, activity=None, compile_limit=None, actual_digests=None):
+def verify_job(job, comp, seed, build, activity=None, compile_limit=None, actual_digests=None, pch=None):
     record = {'id': job['id'], 'module': job['module'], 'profile': job['profile'],
               'status': 'failed', 'phase': 'dependencies', 'caseIds': []}
     try:
@@ -127,7 +370,7 @@ def verify_job(job, comp, seed, build, activity=None, compile_limit=None, actual
             activity(job['id'], '读取依赖')
         sig = signature(job, comp, seed)
         record['signature'] = sig
-        target = compile_job(job, comp, build, record, activity, compile_limit, actual_digests)
+        target = compile_job(job, comp, build, record, activity, compile_limit, actual_digests, pch)
         record.update(phase='run', command=[str(target)])
         if activity:
             activity(job['id'], '运行用例')
@@ -231,29 +474,87 @@ def run(names=None, progress=None, activity=None):
     # Invalidate older successes before any process starts, including interrupted runs.
     save(right=pending_records, runs={'right': None}, pending=True)
     config.CACHE.mkdir(parents=True, exist_ok=True)
+    tools_pool = None
     try:
-        if with_tools:
-            if progress:
-                progress(0, total, '正确性：工具回归', 'running')
-            records.append(verify_tools(activity))
+        tools_pool = concurrent.futures.ThreadPoolExecutor(max_workers=1) if with_tools else None
+        tools_future = tools_pool.submit(verify_tools, activity) if tools_pool else None
+        pchs = {}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=len(config.RIGHT_PROFILES)) as pch_pool:
+            pch_futs = {p: pch_pool.submit(pch_flags, compilers[p], FLAGS[p]) for p in config.RIGHT_PROFILES}
+            pchs = {p: fut.result() for p, fut in pch_futs.items()}
         if progress:
-            progress(len(records), total, '正确性：编译与运行', 'running')
+            progress(0, total, '正确性：编译与运行', 'running')
+        shard_groups = {}
+        standalone = []
+        use_shards = can_localize() and not config.TEST_CASE
+        for job in jobs:
+            if (use_shards and job['id'].endswith('/main') and
+                    not re.search(r'#\s*(?:define|undef)\s+main\b',
+                                  job['sources'][0].read_text(encoding='utf-8'))):
+                shard_groups.setdefault((category_of(job['module'], modules), job['profile']), []).append(job)
+            else:
+                standalone.append(job)
+        shards = {}
+        for (cat, prof), group in sorted(shard_groups.items()):
+            if len(group) >= 2:
+                shards[f'{cat}/{prof}'] = (prof, group)
+            else:
+                standalone.extend(group)
         with tempfile.TemporaryDirectory(prefix='test-', dir=config.CACHE) as tmp:
             compile_limit = threading.BoundedSemaphore(config.TEST_JOBS)
+            shard_ready = {label: [] for label in shards}
+            shard_left = {label: len(group) for label, (_, group) in shards.items()}
             with concurrent.futures.ThreadPoolExecutor(max_workers=config.TEST_RUN_JOBS) as pool:
-                pending = [pool.submit(verify_job, job, compilers[job['profile']], config.RIGHT_SEED, Path(tmp), activity, compile_limit, initial_digests)
-                           for job in jobs]
+                pending = {}
+                for job in standalone:
+                    fut = pool.submit(verify_job, job, compilers[job['profile']], config.RIGHT_SEED,
+                                      Path(tmp), activity, compile_limit, initial_digests, pchs.get(job['profile']))
+                    pending[fut] = ('done', None)
+                for label, (prof, group) in shards.items():
+                    for job in group:
+                        fut = pool.submit(prepare_shard_job, job, compilers[prof], config.RIGHT_SEED,
+                                          Path(tmp), activity, compile_limit, initial_digests, pchs.get(prof))
+                        pending[fut] = ('compile', label)
                 try:
-                    for future in concurrent.futures.as_completed(pending):
-                        record = future.result()
-                        records.append(record)
-                        if progress:
-                            detail = '最近完成 ' + record['id'] + '：' + ('通过' if record['status'] == 'passed' else '失败')
-                            progress(len(records), total, '正确性：编译与运行', 'running', detail)
+                    while pending:
+                        finished, _ = concurrent.futures.wait(pending, return_when=concurrent.futures.FIRST_COMPLETED)
+                        for fut in finished:
+                            kind, label = pending.pop(fut)
+                            if kind == 'compile':
+                                job, rec, obj, sym = fut.result()
+                                if obj is None:
+                                    records.append(rec)
+                                    if progress:
+                                        progress(len(records), total, '正确性：编译与运行', 'running',
+                                                 '最近完成 ' + rec['id'] + '：失败')
+                                else:
+                                    shard_ready[label].append((job, rec, obj, sym))
+                                shard_left[label] -= 1
+                                if shard_left[label] == 0 and shard_ready[label]:
+                                    prof, _ = shards[label]
+                                    rfut = pool.submit(execute_shard, label, prof, shard_ready[label], compilers[prof],
+                                                       config.RIGHT_SEED, Path(tmp), activity, compile_limit,
+                                                       initial_digests, pchs.get(prof))
+                                    pending[rfut] = ('done', label)
+                            else:
+                                res = fut.result()
+                                batch = res if isinstance(res, list) else [res]
+                                records.extend(batch)
+                                if progress:
+                                    last = batch[-1]
+                                    detail = '最近完成 ' + last['id'] + '：' + ('通过' if last['status'] == 'passed' else '失败')
+                                    progress(len(records), total, '正确性：编译与运行', 'running', detail)
                 finally:
-                    for future in pending:
-                        future.cancel()
+                    for fut in pending:
+                        fut.cancel()
+        if tools_future is not None:
+            records.append(tools_future.result())
+            if progress:
+                progress(len(records), total, '正确性：工具回归完成', 'running')
+            tools_pool.shutdown(wait=True)
     except BaseException:
+        if tools_pool is not None:
+            tools_pool.shutdown(wait=False)
         done = {r['id'] for r in records}
         save(right=[*records, *[r for r in pending_records if r['id'] not in done]])
         raise

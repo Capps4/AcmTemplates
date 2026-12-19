@@ -3,24 +3,21 @@
 
 // SNIPPET BEGIN
 class VertexBC {
-    const int n;
-    const std::vector<std::vector<int>> &adj;
-    std::stack<int, std::vector<int>> q{};
-    int cur = 0, sqid;
+    std::vector<int> q{};
+    int top = 0, cur = 0, sqid = 0;
 
-    void dfs(int x) {
+    void dfs(const std::vector<std::vector<int>> &adj, int x) {
         dfn[x] = low[x] = cur++;
-        q.push(x);
+        q[top++] = x;
         for (int y : adj[x]) {
             if (dfn[y] == -1) {
-                dfs(y);
+                dfs(adj, y);
                 low[x] = std::min(low[x], low[y]);
                 if (low[y] == dfn[x]) {
-                    csqt.push_back({});
+                    csqt.emplace_back();
                     int z;
                     do {
-                        z = q.top();
-                        q.pop();
+                        z = q[--top];
                         csqt[z].push_back(sqid);
                         csqt[sqid].push_back(z);
                     } while (z != y);
@@ -39,21 +36,18 @@ public:
     std::vector<std::vector<int>> csqt; // 圆方树
     int componentNum = 0;
 
-    VertexBC(const std::vector<std::vector<int>> &adj)
-        : n(adj.size()),
-          adj(adj),
-          sqid{n},
-          dfn(n, -1),
-          low(n),
-          csqt(n) {
-
-        for (int i = 0; i < n; i++) {
+    explicit VertexBC(const std::vector<std::vector<int>> &adj)
+        : q(adj.size()), sqid(int(adj.size())), dfn(adj.size(), -1), low(adj.size()),
+          csqt(adj.size()) {
+        int n = int(adj.size());
+        csqt.reserve(std::size_t(n) * 2);
+        for (int i = 0; i < n; ++i)
             if (dfn[i] == -1) {
-                componentNum += 1;
-                dfs(i);
-                q.pop();
+                ++componentNum;
+                dfs(adj, i);
+                --top;
             }
-        }
+        std::vector<int>{}.swap(q);
     }
 };
 

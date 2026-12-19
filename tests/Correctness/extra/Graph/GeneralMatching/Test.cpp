@@ -103,4 +103,5 @@ int main() {
         CHECK(a.work() == n / 2);
         CHECK(a.mate[0] == 1 and a.mate[n - 1] == n - 2);
     });
+    return 0;
 }

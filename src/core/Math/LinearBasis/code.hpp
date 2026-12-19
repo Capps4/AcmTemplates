@@ -8,6 +8,17 @@ class LinearBasis {
     static constexpr int bits = std::numeric_limits<T>::digits;
     bool chg = false;
 
+    static int msb(T v) {
+        if constexpr (sizeof(T) <= 4)
+            return 31 - __builtin_clz(static_cast<unsigned int>(v));
+        else if constexpr (sizeof(T) <= 8)
+            return 63 - __builtin_clzll(static_cast<unsigned long long>(v));
+        int i = bits - 1;
+        while (i > 0 and !((v >> i) & 1))
+            --i;
+        return i;
+    }
+
     void work() {
         if (!chg)
             return;
@@ -33,16 +44,20 @@ public:
     void insert(T v) {
         if constexpr (std::is_signed_v<T>)
             assert(v >= 0);
-        for (int i = bits - 1; i >= 0; --i)
-            if ((v >> i) & 1) {
-                if (!b[i]) {
-                    b[i] = v;
-                    ++rank;
-                    chg = true;
-                    return;
-                }
-                v ^= b[i];
+        if (rank == bits) {
+            canZero = true;
+            return;
+        }
+        while (v) {
+            int i = msb(v);
+            if (!b[i]) {
+                b[i] = v;
+                ++rank;
+                chg = true;
+                return;
             }
+            v ^= b[i];
+        }
         canZero = true;
     }
 
@@ -50,30 +65,36 @@ public:
         if constexpr (std::is_signed_v<T>)
             if (v < 0)
                 return false;
-        for (int i = bits - 1; i >= 0; --i)
-            if ((v >> i) & 1) {
-                if (!b[i])
-                    return false;
-                v ^= b[i];
-            }
+        if (rank == bits)
+            return true;
+        while (v) {
+            int i = msb(v);
+            if (!b[i])
+                return false;
+            v ^= b[i];
+        }
         return true;
     }
 
     T getMax(T on = 0) const {
         if constexpr (std::is_signed_v<T>)
             assert(on >= 0);
-        for (int i = bits - 1; i >= 0; --i)
-            if (b[i] and (on ^ b[i]) > on)
-                on ^= b[i];
+        for (int i = bits - 1; i >= 0; --i) {
+            T nxt = on ^ b[i];
+            if (nxt > on)
+                on = nxt;
+        }
         return on;
     }
 
     T getMin(T on = 0) const {
         if constexpr (std::is_signed_v<T>)
             assert(on >= 0);
-        for (int i = bits - 1; i >= 0; --i)
-            if (b[i] and ((on >> i) & 1))
-                on ^= b[i];
+        for (int i = bits - 1; i >= 0; --i) {
+            T nxt = on ^ b[i];
+            if (nxt < on)
+                on = nxt;
+        }
         return on;
     }
 

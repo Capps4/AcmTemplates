@@ -8,7 +8,9 @@ class ModuloInteger {
     static_assert(std::is_same_v<T, int> or std::is_same_v<T, long long>);
     static_assert(P >= 0);
     using U = std::make_unsigned_t<T>;
+    using U64 = unsigned long long;
     inline static T mod = sizeof(T) <= 4 ? T(998244353) : T(4179340454199820289LL);
+    inline static U64 im = (~0ULL) / U64(mod);
     T x = 0;
 
     static constexpr ModuloInteger raw(T v) {
@@ -17,7 +19,6 @@ class ModuloInteger {
         return res;
     }
 
-    using U64 = unsigned long long;
     using Pair = std::pair<U64, U64>;
 
     static constexpr Pair mul(U64 a, U64 b) {
@@ -79,6 +80,7 @@ public:
         static_assert(P == 0, "setMod requires a runtime-modulus type");
         assert(v > 0);
         mod = v;
+        im = (~0ULL) / U64(v);
     }
 
     constexpr T val() const {
@@ -107,10 +109,18 @@ public:
     }
 
     constexpr ModuloInteger &operator*=(ModuloInteger rhs) & {
-        if constexpr (sizeof(T) <= 4)
-            x = T(1LL * x * rhs.x % getMod());
-        else
+        if constexpr (sizeof(T) <= 4) {
+            if constexpr (P > 0) {
+                x = T(1LL * x * rhs.x % P);
+            } else {
+                U64 z = U64(U(x)) * U(rhs.x);
+                U64 q = U64((static_cast<unsigned __int128>(z) * im) >> 64);
+                U64 v = z - q * U64(mod);
+                x = T(v >= U64(mod) ? v - U64(mod) : v);
+            }
+        } else {
             x = T(prod(U64(x), U64(rhs.x), U64(getMod())));
+        }
         return *this;
     }
 
@@ -131,7 +141,9 @@ public:
     }
 
     constexpr ModuloInteger inv() const {
-        assert(x != 0);
+        assert(x != 0 and getMod() > 1);
+        if (getMod() <= 1)
+            return raw(0);
         return power(getMod() - 2);
     }
 

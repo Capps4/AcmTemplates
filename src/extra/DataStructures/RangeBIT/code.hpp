@@ -6,10 +6,15 @@ struct RangeBIT {
     const int n;
     Fenwick<T> d, s;
 
+private:
+    struct Tag {};
+    RangeBIT(std::vector<T> dif, Tag)
+        : n(int(dif.size())), d(dif), s(multIndex(std::move(dif))) {}
+
+public:
     explicit RangeBIT(int n) : n(n), d(n), s(n) {}
 
-    explicit RangeBIT(const std::vector<T>& a)
-        : n(int(a.size())), d(diff(a)), s(multIndex(diff(a))) {}
+    explicit RangeBIT(const std::vector<T>& a) : RangeBIT(diff(a), Tag{}) {}
 
     static std::vector<T> diff(std::vector<T> a) {
         std::adjacent_difference(a.begin(), a.end(), a.begin());
@@ -38,6 +43,9 @@ struct RangeBIT {
 
     T rangeQuery(int l, int r) const {
         assert(0 <= l and l <= r and r <= n);
-        return d.query(r - 1) * r - s.query(r - 1) - d.query(l - 1) * l + s.query(l - 1);
+        if (l == r)
+            return T{};
+        return (d.query(r - 1) * r - s.query(r - 1))
+             - (d.query(l - 1) * l - s.query(l - 1));
     }
 };

@@ -75,12 +75,36 @@ struct Coord {
         if constexpr (std::is_integral_v<T>) {
             return T(__int128_t(x) * v.y - __int128_t(y) * v.x);
         } else {
-            // Keep C++17 constant evaluation; fma is a runtime operation.
+            // Keep C++17 constant evaluation; fma/splitting is a runtime operation.
             if (__builtin_is_constant_evaluated())
                 return x * v.y - y * v.x;
-            // Compensate the rounded product before subtracting close products.
+#if defined(__FMA__) or defined(__ARM_FEATURE_FMA) or defined(FP_FAST_FMA)
+            // Hardware single-cycle FMA compensates rounding before subtracting close products.
             T p = y * v.x;
             return std::fma(x, v.y, -p) + std::fma(-y, v.x, p);
+#else
+            // Inline Dekker split avoids slow software libm::fma calls on non-FMA x86-64.
+            auto prod = [](double a, double b) {
+                constexpr double sp = 134217729.0;
+                double p = a * b;
+                double ca = sp * a, ah = ca - (ca - a), al = a - ah;
+                double cb = sp * b, bh = cb - (cb - b), bl = b - bh;
+                double e = ((ah * bh - p) + ah * bl + al * bh) + al * bl;
+                return std::pair<double, double>{p, e};
+            };
+            if constexpr (std::is_same_v<T, double>) {
+                auto [p1, e1] = prod(x, v.y);
+                auto [p2, e2] = prod(y, v.x);
+                return (p1 - p2) + (e1 - e2);
+            } else if constexpr (std::is_same_v<T, FloatPointNumber<double>>) {
+                auto [p1, e1] = prod(x.val(), v.y.val());
+                auto [p2, e2] = prod(y.val(), v.x.val());
+                return T((p1 - p2) + (e1 - e2));
+            } else {
+                T p = y * v.x;
+                return std::fma(x, v.y, -p) + std::fma(-y, v.x, p);
+            }
+#endif
         }
     }
 

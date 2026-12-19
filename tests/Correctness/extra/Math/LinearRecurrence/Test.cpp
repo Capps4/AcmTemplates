@@ -54,9 +54,16 @@ int main() {
                 }
                 auto expected = extend(a, c, 24);
                 auto inferred = berlekampMassey(std::vector<Small>(expected.begin(), expected.begin() + 2 * d));
-                for (int k = 0; k < int(expected.size()); ++k) {
-                    CHECK(linearRecurrence(a, c, k) == expected[k]);
-                    CHECK(linearRecurrence(a, inferred, k) == expected[k]);
+                if (d <= 2) {
+                    for (int k = 0; k < int(expected.size()); ++k) {
+                        CHECK(linearRecurrence(a, c, k) == expected[k]);
+                        CHECK(linearRecurrence(a, inferred, k) == expected[k]);
+                    }
+                } else {
+                    for (int k : {0, d - 1, d, d + 1, 2 * d, 2 * d + 1, 15, 23}) {
+                        CHECK(linearRecurrence(a, c, k) == expected[k]);
+                        CHECK(linearRecurrence(a, inferred, k) == expected[k]);
+                    }
                 }
             }
         }

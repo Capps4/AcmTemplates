@@ -80,7 +80,7 @@ int coreCases() {
     CHECK(cycle.csqt.size() == std::size_t(n + 1));
     CHECK(cycle.csqt[n].size() == std::size_t(n));
     for (int x = 0; x < n; ++x) CHECK(cycle.csqt[x].size() == 1);
-    std::cout << "VertexBC exhaustive vertex-removal/maximal-block oracle, multigraph, 200K chain/cycle PASS\n";
+    std::cout << "VertexBC exhaustive vertex-removal/maximal-block oracle, multigraph, chain/cycle PASS\n";
     });
     return 0;
 }

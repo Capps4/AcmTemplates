@@ -2,7 +2,7 @@
 
 [code.hpp](code.hpp)
 
-`Qinput/Qoutput` 使用 1 MiB 缓冲区，支持整型（含 GNU 128 位）、字符、string、`getLine` 及 `endl/flush/ends`。读入整数须能放进目标类型，不提供浮点输出适配。
+`Qinput/Qoutput` 使用 64 KiB 缓冲区，支持整型（含 GNU 128 位）、字符、string、`string_view`、`getLine` 及 `endl/flush/ends`。读入整数须能放进目标类型，不提供浮点输出适配。
 
 ```cpp
 #define cin ref(Qinput::shared()).get()

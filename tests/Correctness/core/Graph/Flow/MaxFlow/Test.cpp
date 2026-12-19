@@ -61,12 +61,25 @@ int coreCases() {
     fractions.add(0, 1, 0.5); fractions.add(0, 2, 0.75);
     fractions.add(1, 3, 0.5); fractions.add(2, 3, 0.75);
     CHECK(std::abs(fractions.work(0, 3) - 1.25) < 1e-12);
+    // Regression: non-dyadic fractional split must never leave negative residual capacity.
+    Flow<double> nonDyadic(7);
+    nonDyadic.add(0, 1, 1.0);
+    nonDyadic.add(1, 2, 1.0 / 3.0); nonDyadic.add(2, 6, 1.0 / 3.0);
+    nonDyadic.add(1, 3, 1.0 / 7.0); nonDyadic.add(3, 6, 1.0 / 7.0);
+    nonDyadic.add(1, 4, 1.0 / 3.0); nonDyadic.add(4, 6, 1.0 / 3.0);
+    nonDyadic.add(1, 5, 10.0); nonDyadic.add(5, 6, 10.0);
+    CHECK(std::abs(nonDyadic.work(0, 6) - 1.0) < 1e-12);
+    for (const auto& edge : nonDyadic.adj) CHECK(edge.second >= 0.0);
+    // Regression: reverse zero-capacity residual arc t->s must not be reported by getCuts(s).
+    Flow<int> revOnly(2);
+    revOnly.add(1, 0, 5);
+    CHECK(revOnly.work(0, 1) == 0 && revOnly.getCuts(0).empty());
     const int n = 128;
     Flow<int> chain(n);
     for (int x = 1; x < n; ++x) chain.add(x - 1, x, 3);
     CHECK(chain.work(0, n - 1, 1) == 1 && chain.work(0, n - 1) == 2);
     CHECK(chain.work(0, n - 1) == 0 && chain.getReach(0)[n - 1] == 't');
-    std::cout << "MaxFlow exhaustive cut oracle, bidirectional/parallel/self edges, limits/reuse, uint64 max, fractional, recursive 2K chain PASS\n";
+    std::cout << "MaxFlow exhaustive cut oracle, bidirectional/parallel/self edges, limits/reuse, uint64 max, fractional, chain PASS\n";
     return 0;
 }
 

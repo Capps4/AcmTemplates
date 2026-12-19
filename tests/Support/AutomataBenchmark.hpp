@@ -1,13 +1,10 @@
 #pragma once
 #include "BenchmarkSupport.hpp"
-#include "../../src/core/String/AcAutomaton/code.hpp"
-#include "../../src/core/String/SuffixAutomaton/code.hpp"
-#include "../../src/extra/String/ExSuffixAutomaton/code.hpp"
-#include "../../src/extra/String/PalindromeAutomaton/code.hpp"
 #include <map>
 #include <set>
 
 namespace automata_bench {
+#ifdef AUTOMATA_BENCH_AC
 std::uint64_t ac(const std::vector<std::string> &patterns, const std::string &text) {
     AcAutomaton<> a;
     std::vector<int> endpos;
@@ -30,6 +27,7 @@ std::uint64_t ac(const std::vector<std::string> &patterns, const std::string &te
         res += cnt[q];
     return res;
 }
+#endif
 
 template <class A>
 std::uint64_t query(const A &a, std::vector<std::uint64_t> cnt, const std::string &text) {
@@ -51,6 +49,7 @@ std::uint64_t query(const A &a, std::vector<std::uint64_t> cnt, const std::strin
     return res;
 }
 
+#ifdef AUTOMATA_BENCH_SAM
 std::uint64_t sam(const std::string &text) {
     Sam<> a(int(text.size()));
     std::vector<std::uint64_t> cnt(1);
@@ -60,9 +59,14 @@ std::uint64_t sam(const std::string &text) {
     });
     return query(a, std::move(cnt), text);
 }
+#endif
 
+#ifdef AUTOMATA_BENCH_EXSAM
 std::uint64_t ex(const std::vector<std::string> &patterns, const std::string &text) {
-    ExSam<> a;
+    int total = 0;
+    for (const auto &s : patterns)
+        total += int(s.size());
+    ExSam<> a(total);
     std::vector<std::uint64_t> cnt(1);
     for (const auto &s : patterns)
         a.add(s, [&](int p, int) {
@@ -71,7 +75,9 @@ std::uint64_t ex(const std::vector<std::string> &patterns, const std::string &te
         });
     return query(a, std::move(cnt), text);
 }
+#endif
 
+#ifdef AUTOMATA_BENCH_PAM
 std::uint64_t pam(const std::string &text) {
     Pam<> a(int(text.size()));
     std::vector<std::uint64_t> cnt(2);
@@ -87,6 +93,7 @@ std::uint64_t pam(const std::string &text) {
     }
     return res + best;
 }
+#endif
 
 std::uint64_t occurrences(const std::string &s, const std::string &t) {
     std::uint64_t n = 0;
@@ -139,11 +146,23 @@ std::uint64_t expected(int which, const std::vector<std::string> &patterns, cons
 
 int run(int which, int argc, char **argv) {
     BenchmarkInput input(argc, argv);
-    auto work = [which](const std::vector<std::string> &ps, const std::string &s) {
+    auto work = [which](const std::vector<std::string> &ps, const std::string &s) -> std::uint64_t {
+        (void)which;
+        (void)ps;
+        (void)s;
+#ifdef AUTOMATA_BENCH_AC
         if (which == 0) return ac(ps, s);
+#endif
+#ifdef AUTOMATA_BENCH_SAM
         if (which == 1) return sam(s);
+#endif
+#ifdef AUTOMATA_BENCH_EXSAM
         if (which == 2) return ex(ps, s);
-        return pam(s);
+#endif
+#ifdef AUTOMATA_BENCH_PAM
+        if (which == 3) return pam(s);
+#endif
+        return 0;
     };
     // Independent enumeration is outside timing and uses the same measured functions.
     for (const auto &s : {std::string{}, std::string("abbababa"), std::string(48, 'a')}) {

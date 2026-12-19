@@ -1,11 +1,11 @@
 #pragma once
 #include "../../../../Headers/Headers.hpp"
 class Qinput {
-    static constexpr int BufferSize = 1 << 20;
+    static constexpr int BufferSize = 1 << 16;
     FILE* file;
-    char buffer[BufferSize + 1]{};
-    char* pos = buffer;
-    char* end = buffer;
+    std::unique_ptr<char[]> buf{new char[BufferSize + 1]};
+    char* pos = buf.get();
+    char* end = buf.get();
     bool ended = false, failed = false;
 
     static bool space(unsigned char c) noexcept {
@@ -13,8 +13,8 @@ class Qinput {
     }
     bool refill() noexcept {
         if (ended or failed) return false;
-        pos = buffer;
-        end = buffer + std::fread(buffer, 1, BufferSize, file);
+        pos = buf.get();
+        end = pos + std::fread(pos, 1, BufferSize, file);
         *end = 0; // A non-digit sentinel lets the integer loop omit bounds checks.
         if (std::ferror(file)) { failed = true; return false; }
         ended = pos == end;
@@ -51,7 +51,7 @@ class Qinput {
         return *this;
     }
 public:
-    explicit Qinput(FILE* source = stdin) noexcept : file(source) { buffer[0] = 0; }
+    explicit Qinput(FILE* source = stdin) : file(source) { buf[0] = 0; }
     Qinput(const Qinput&) = delete;
     Qinput& operator=(const Qinput&) = delete;
     static Qinput& shared() { static Qinput input; return input; }
@@ -59,7 +59,12 @@ public:
     explicit operator bool() const noexcept { return !failed; }
     bool fail() const noexcept { return failed; }
     bool eof() const noexcept { return ended; }
-    void clear() noexcept { failed = ended = false; std::clearerr(file); }
+    void clear() noexcept {
+        failed = ended = false;
+        pos = end = buf.get();
+        buf[0] = 0;
+        std::clearerr(file);
+    }
     void tie(std::nullptr_t) noexcept {}
 
     Qinput& operator>>(int& x) noexcept { return readInt<unsigned>(x); }
@@ -104,42 +109,66 @@ public:
 };
 
 class Qoutput {
-    static constexpr int BufferSize = 1 << 20;
+    static constexpr int BufferSize = 1 << 16;
     FILE* file;
-    char buffer[BufferSize]{};
+    std::unique_ptr<char[]> buf{new char[BufferSize]};
     int used = 0;
     bool failed = false;
 
     void drain() noexcept {
-        if (used and std::fwrite(buffer, 1, used, file) != unsigned(used)) failed = true;
+        if (used and std::fwrite(buf.get(), 1, used, file) != unsigned(used)) failed = true;
         used = 0;
     }
     template<class U, class T>
     Qoutput& writeInt(T value) noexcept {
+        if (failed) return *this;
+        if (BufferSize - used < 48) {
+            drain();
+            if (failed) return *this;
+        }
         U x = U(value);
-        bool negative = value < 0;
-        if (negative) x = U(0) - x;
-        char digits[sizeof(T) * 3 + 1];
-        char* pos = digits + sizeof(digits);
-        static const char pairs[] =
+        bool neg = false;
+        if constexpr (T(-1) < T(0)) {
+            if (value < 0) {
+                neg = true;
+                x = U(0) - x;
+            }
+        }
+        char d[48];
+        char* p = d + 48;
+        static constexpr char pairs[] =
             "0001020304050607080910111213141516171819"
             "2021222324252627282930313233343536373839"
             "4041424344454647484950515253545556575859"
             "6061626364656667686970717273747576777879"
             "8081828384858687888990919293949596979899";
-        while (x >= 100) {
+        while (x >= 10000) {
+            unsigned q = unsigned(x % 10000);
+            x /= 10000;
+            p -= 4;
+            std::memcpy(p, pairs + (q / 100) * 2, 2);
+            std::memcpy(p + 2, pairs + (q % 100) * 2, 2);
+        }
+        if (x >= 100) {
             unsigned r = unsigned(x % 100);
             x /= 100;
-            pos -= 2;
-            std::memcpy(pos, pairs + r * 2, 2);
+            p -= 2;
+            std::memcpy(p, pairs + r * 2, 2);
         }
-        if (x < 10) *--pos = char('0' + x);
-        else { pos -= 2; std::memcpy(pos, pairs + unsigned(x) * 2, 2); }
-        if (negative) *--pos = '-';
-        return write(pos, digits + sizeof(digits) - pos);
+        if (x >= 10) {
+            p -= 2;
+            std::memcpy(p, pairs + unsigned(x) * 2, 2);
+        } else {
+            *--p = char('0' + x);
+        }
+        if (neg) *--p = '-';
+        int len = int(d + 48 - p);
+        std::memcpy(buf.get() + used, p, len);
+        used += len;
+        return *this;
     }
 public:
-    explicit Qoutput(FILE* target = stdout) noexcept : file(target) {}
+    explicit Qoutput(FILE* target = stdout) : file(target) {}
     Qoutput(const Qoutput&) = delete;
     Qoutput& operator=(const Qoutput&) = delete;
     ~Qoutput() { flush(); }
@@ -160,7 +189,7 @@ public:
             }
             std::size_t room = BufferSize - used;
             std::size_t count = size < room ? size : room;
-            std::memcpy(buffer + used, data, count);
+            std::memcpy(buf.get() + used, data, count);
             used += int(count);
             data += count;
             size -= count;
@@ -178,13 +207,14 @@ public:
     Qoutput& operator<<(unsigned __int128 x) noexcept { return writeInt<unsigned __int128>(x); }
     Qoutput& operator<<(char c) noexcept {
         if (!failed) {
-            buffer[used++] = c;
+            buf[used++] = c;
             if (used == BufferSize) drain();
         }
         return *this;
     }
     Qoutput& operator<<(const char* text) noexcept { return write(text, std::strlen(text)); }
     Qoutput& operator<<(const std::string& text) noexcept { return write(text.data(), text.size()); }
+    Qoutput& operator<<(std::string_view text) noexcept { return write(text.data(), text.size()); }
     Qoutput& operator<<(std::ostream& (*fn)(std::ostream&)) noexcept {
         if (fn == std::endl<char, std::char_traits<char>>) { *this << '\n'; flush(); }
         else if (fn == std::flush<char, std::char_traits<char>>) flush();

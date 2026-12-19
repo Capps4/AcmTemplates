@@ -1951,7 +1951,7 @@
       "header": "src/core/Geometry/Geo2/PolygonConvex.hpp",
       "scenario": "Bounds",
       "oracle": "module-specific regression expectations and type assertions",
-      "source": "tests/Correctness/core/Geometry/Geo2/TestCaseBounds.cpp"
+      "source": "tests/Correctness/core/Geometry/Geo2/Test.cpp"
     },
     {
       "id": "Geo2/circle-polygon-area",
@@ -1983,7 +1983,7 @@
       "header": "src/core/Geometry/Geo2/PolygonConvex.hpp",
       "scenario": "HalfPlane",
       "oracle": "module-specific regression expectations and type assertions",
-      "source": "tests/Correctness/core/Geometry/Geo2/TestCaseHalfPlane.cpp"
+      "source": "tests/Correctness/core/Geometry/Geo2/Test.cpp"
     },
     {
       "id": "Geo2/header-layer-1",
@@ -1991,7 +1991,7 @@
       "header": "src/core/Geometry/Geo2/PointVec.hpp",
       "scenario": "standalone header containment, public signatures and six scalar types",
       "oracle": "compile-time signatures and explicit coordinates",
-      "source": "tests/Correctness/core/Geometry/Geo2/TestCaseModules.cpp"
+      "source": "tests/Correctness/core/Geometry/Geo2/TestCaseLayer1.cpp"
     },
     {
       "id": "Geo2/header-layer-2",
@@ -1999,7 +1999,7 @@
       "header": "src/core/Geometry/Geo2/SegLine.hpp",
       "scenario": "standalone header containment, public signatures and six scalar types",
       "oracle": "compile-time signatures and explicit coordinates",
-      "source": "tests/Correctness/core/Geometry/Geo2/TestCaseModules.cpp"
+      "source": "tests/Correctness/core/Geometry/Geo2/TestCaseLayer2.cpp"
     },
     {
       "id": "Geo2/header-layer-3",
@@ -2007,7 +2007,7 @@
       "header": "src/core/Geometry/Geo2/PolygonConvex.hpp",
       "scenario": "standalone header containment, public signatures and six scalar types",
       "oracle": "compile-time signatures and explicit coordinates",
-      "source": "tests/Correctness/core/Geometry/Geo2/TestCaseModules.cpp"
+      "source": "tests/Correctness/core/Geometry/Geo2/TestCaseLayer3.cpp"
     },
     {
       "id": "Geo2/header-layer-4",
@@ -2015,7 +2015,7 @@
       "header": "src/core/Geometry/Geo2/Circle.hpp",
       "scenario": "standalone header containment, public signatures and six scalar types",
       "oracle": "compile-time signatures and explicit coordinates",
-      "source": "tests/Correctness/core/Geometry/Geo2/TestCaseModules.cpp"
+      "source": "tests/Correctness/core/Geometry/Geo2/Test.cpp"
     },
     {
       "id": "Geo2/hull-constructions",
@@ -2063,7 +2063,7 @@
       "header": "src/core/Geometry/Geo2/PolygonConvex.hpp",
       "scenario": "Types",
       "oracle": "module-specific regression expectations and type assertions",
-      "source": "tests/Correctness/core/Geometry/Geo2/TestCaseTypes.cpp"
+      "source": "tests/Correctness/core/Geometry/Geo2/Test.cpp"
     },
     {
       "id": "Geo2/usage-example",
@@ -3607,7 +3607,7 @@
       "header": "src/core/DataStructures/RangeQuery/SparseSegTree/code.hpp",
       "scenario": "all pairs of overlapping, disjoint and empty updates on five cells",
       "oracle": "Exhaustive array sums, snapshots, merges and signed views",
-      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/TestCaseLazy.cpp"
+      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/Test.cpp"
     },
     {
       "id": "SparseSegTree/lazy-random-cow-merge-views",
@@ -3615,7 +3615,7 @@
       "header": "src/core/DataStructures/RangeQuery/SparseSegTree/code.hpp",
       "scenario": "seeded mixed updates, point replacement, move, merge and four-root views",
       "oracle": "Independent arrays per tree and frozen snapshot",
-      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/TestCaseLazy.cpp"
+      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/Test.cpp"
     },
     {
       "id": "SparseSegTree/lazy-prefix-suffix-search",
@@ -3623,7 +3623,7 @@
       "header": "src/core/DataStructures/RangeQuery/SparseSegTree/code.hpp",
       "scenario": "monotone first/last and callbacks with coordinates",
       "oracle": "Linear prefix/suffix scan over nonnegative array",
-      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/TestCaseLazy.cpp"
+      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/Test.cpp"
     },
     {
       "id": "SparseSegTree/lazy-extreme-coordinates",
@@ -3631,7 +3631,7 @@
       "header": "src/core/DataStructures/RangeQuery/SparseSegTree/code.hpp",
       "scenario": "domain [-10^18,10^18), one cell and self merge",
       "oracle": "128-bit arithmetic progression and explicit boundary sums",
-      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/TestCaseLazy.cpp"
+      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/Test.cpp"
     },
     {
       "id": "SparseSegTree/lazy-type-modes",
@@ -3639,7 +3639,7 @@
       "header": "src/core/DataStructures/RangeQuery/SparseSegTree/code.hpp",
       "scenario": "Tag=void and unused boundary placeholders in Info::apply",
       "oracle": "Explicit sums, custom untagged merge and representation assertions",
-      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/TestCaseLazy.cpp"
+      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/Test.cpp"
     },
     {
       "id": "SparseSegTree/lazy-large-domain",
@@ -3647,7 +3647,7 @@
       "header": "src/core/DataStructures/RangeQuery/SparseSegTree/code.hpp",
       "scenario": "256 narrow/wide updates and queries on a huge coordinate domain, snapshot and self merge",
       "oracle": "Coordinate-compressed weighted difference Fenwick",
-      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/TestCaseLazy.cpp"
+      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/Test.cpp"
     },
     {
       "id": "SparseSegTree/lazy-footer-int-length",
@@ -3655,7 +3655,7 @@
       "header": "src/core/DataStructures/RangeQuery/SparseSegTree/code.hpp",
       "scenario": "global Info/Tag example, empty roots and four-root INT_MAX length",
       "oracle": "Explicit overlap sums and domain lengths",
-      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/TestCaseLazy.cpp"
+      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/Test.cpp"
     },
     {
       "id": "SparseSegTree/both-boundaries",
@@ -3735,7 +3735,7 @@
       "header": "src/core/DataStructures/RangeQuery/SparseSegTree/code.hpp",
       "scenario": "nested signed views, zero/single-root views and frozen multi-root searches",
       "oracle": "Five-cell array query sums and exhaustive linear prefix/suffix threshold scans",
-      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/TestCaseLazy.cpp"
+      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/Test.cpp"
     },
     {
       "id": "SparseSegTree/lazy-metadata-length",
@@ -3743,7 +3743,7 @@
       "header": "src/core/DataStructures/RangeQuery/SparseSegTree/code.hpp",
       "scenario": "length-aware search, nonzero default metadata, pool growth and INT_MAX/LLONG_MAX lengths",
       "oracle": "Physical interval lengths, array sums and closed-form prefix/suffix length positions",
-      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/TestCaseLazy.cpp"
+      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/Test.cpp"
     },
     {
       "id": "SparseSegTree/plain-ordered-info",
@@ -3751,7 +3751,7 @@
       "header": "src/core/DataStructures/RangeQuery/SparseSegTree/code.hpp",
       "scenario": "noncommutative Info concatenation, range order and custom leaf merge without Tag",
       "oracle": "Independent string concatenation and linear pattern-search oracle",
-      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/TestCaseContracts.cpp"
+      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/Test.cpp"
     },
     {
       "id": "SparseSegTree/coordinate-types",
@@ -3759,7 +3759,7 @@
       "header": "src/core/DataStructures/RangeQuery/SparseSegTree/code.hpp",
       "scenario": "int and unsigned long long domains near coordinate limits",
       "oracle": "Small arrays, all legal ranges and linear boundary searches",
-      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/TestCaseContracts.cpp"
+      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/Test.cpp"
     },
     {
       "id": "SparseSegTree/lazy-ownership-lifecycle",
@@ -3767,7 +3767,7 @@
       "header": "src/core/DataStructures/RangeQuery/SparseSegTree/code.hpp",
       "scenario": "unshared consuming merge, copy/move/self assignment, reset and reused moved sources",
       "oracle": "Independent five-cell arrays and retained snapshot expectations",
-      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/TestCaseContracts.cpp"
+      "source": "tests/Correctness/core/DataStructures/RangeQuery/SparseSegTree/Test.cpp"
     },
     {
       "id": "StringHash/alphabet",

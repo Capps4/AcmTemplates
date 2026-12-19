@@ -8,7 +8,9 @@ import re
 import shutil
 import subprocess
 import signal
+import sys
 import tempfile
+import threading
 
 from pathlib import Path
 
@@ -98,6 +100,112 @@ def cache_program(label, signature, target, actual_includes):
     write_json(folder / 'Build.json', {'signature': signature,
                'binarySha256': digest(folder / 'program'), 'actualIncludes': actual_includes})
     return folder / 'program'
+
+
+def cached_object(label, signature, actual_digests=None):
+    folder = config.CACHE / 'compiled' / hashlib.sha256(label.encode()).hexdigest()
+    try:
+        data = json.loads((folder / 'Build.json').read_text())
+        target = folder / 'object.o'
+        if (data['signature'] == signature and digest(target) == data['binarySha256'] and
+                target.is_file() and
+                includes_current(data['actualIncludes'], actual_digests)):
+            return target, data['actualIncludes']
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
+def cache_object(label, signature, target, actual_includes):
+    folder = config.CACHE / 'compiled' / hashlib.sha256(label.encode()).hexdigest()
+    folder.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='test-build-', dir=config.CACHE) as tmp:
+        obj = Path(tmp) / 'object.o'
+        shutil.copy2(target, obj)
+        obj.replace(folder / 'object.o')
+    write_json(folder / 'Build.json', {'signature': signature,
+               'binarySha256': digest(folder / 'object.o'), 'actualIncludes': actual_includes})
+    return folder / 'object.o'
+
+
+_PCH_LOCK = threading.Lock()
+
+
+def can_use_pch(sources):
+    for src in sources:
+        try:
+            text = Path(src).read_text(encoding='utf-8')
+        except OSError:
+            return False
+        if 'COMPETITION_DEBUGER' in text or 'Headers/Std.hpp' in text:
+            return False
+        for line in text.splitlines():
+            s = line.strip()
+            if not s or s.startswith('//'):
+                continue
+            if s.startswith('#include'):
+                break
+            if s.startswith('#define') or s.startswith('#undef'):
+                return False
+    return True
+
+
+def pch_flags(comp, flags):
+    hdr = ROOT / 'Headers/Headers.hpp'
+    std = ROOT / 'Headers/Std.hpp'
+    if not hdr.is_file() or not std.is_file():
+        return None
+    is_clang = 'clang' in comp.get('version', '').lower()
+    env = {key: os.environ.get(key) for key in
+           ('CPATH', 'CPLUS_INCLUDE_PATH', 'LIBRARY_PATH', 'SDKROOT', 'MACOSX_DEPLOYMENT_TARGET')}
+    key = {'headers': digest(hdr), 'std': digest(std), 'path': str(hdr.resolve()),
+           'compiler': comp, 'flags': list(flags), 'environment': env,
+           'kind': 'clang' if is_clang else 'gcc'}
+    sig = hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
+    folder = config.CACHE / 'pch' / sig
+    dst_hdr = folder / 'pch.hpp'
+    pch_file = folder / ('pch.hpp.pch' if is_clang else 'pch.hpp.gch')
+    meta = folder / 'Build.json'
+    with _PCH_LOCK:
+        try:
+            if meta.is_file() and pch_file.is_file() and json.loads(meta.read_text()) == key:
+                return ['-include-pch', str(pch_file)] if is_clang else ['-include', str(dst_hdr)]
+        except (OSError, ValueError):
+            pass
+        folder.mkdir(parents=True, exist_ok=True)
+        dst_hdr.write_text('#include ' + json.dumps(str(hdr.resolve())) + '\n', encoding='utf-8')
+        tmp_pch = folder / (pch_file.name + '.tmp')
+        try:
+            execute([comp['path'], *flags, '-x', 'c++-header', str(dst_hdr), '-o', str(tmp_pch)],
+                    timeout=config.COMPILE_TIMEOUT)
+            tmp_pch.replace(pch_file)
+            write_json(meta, key)
+        except Exception:
+            tmp_pch.unlink(missing_ok=True)
+            return None
+        return ['-include-pch', str(pch_file)] if is_clang else ['-include', str(dst_hdr)]
+
+
+def can_localize():
+    if sys.platform == 'darwin':
+        return bool(shutil.which('ld'))
+    if sys.platform.startswith('linux'):
+        return bool(shutil.which('ld') and shutil.which('objcopy'))
+    return False
+
+
+def localize_objects(objects, symbol, output):
+    if sys.platform == 'darwin':
+        execute(['ld', '-r', '-exported_symbol', '_' + symbol, *map(str, objects), '-o', str(output)],
+                timeout=config.COMPILE_TIMEOUT)
+        return
+    merged = Path(output).with_suffix('.merged.o')
+    try:
+        execute(['ld', '-r', *map(str, objects), '-o', str(merged)], timeout=config.COMPILE_TIMEOUT)
+        execute(['objcopy', '--keep-global-symbol=' + symbol, str(merged), str(output)],
+                timeout=config.COMPILE_TIMEOUT)
+    finally:
+        merged.unlink(missing_ok=True)
 
 
 

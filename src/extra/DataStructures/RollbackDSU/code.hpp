@@ -3,13 +3,13 @@
 
 class RollbackDSU {
     struct Change {
-        int x, y, siz;
+        int y, siz;
     };
     std::vector<int> f;
     std::vector<Change> hist{};
 
 public:
-    explicit RollbackDSU(int n) : f(n, -1) {
+    explicit RollbackDSU(int n) : f(std::max(0, n), -1) {
         assert(n >= 0);
     }
 
@@ -38,7 +38,7 @@ public:
         if (f[x] > f[y]) {
             std::swap(x, y);
         }
-        hist.push_back({x, y, f[y]});
+        hist.push_back({y, f[y]});
         f[x] += f[y];
         f[y] = x;
         return true;
@@ -51,9 +51,9 @@ public:
     void rollback(std::size_t s) {
         assert(s <= hist.size());
         while (hist.size() > s) {
-            auto [x, y, siz] = hist.back();
+            auto [y, siz] = hist.back();
             hist.pop_back();
-            f[x] -= siz;
+            f[f[y]] -= siz;
             f[y] = siz;
         }
     }

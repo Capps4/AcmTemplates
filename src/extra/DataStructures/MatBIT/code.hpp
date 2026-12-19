@@ -8,7 +8,8 @@ struct MatBIT {
     std::vector<Fenwick<T, Merge>> t;
 
     MatBIT(int n, int m, Merge op = {})
-        : n(n), m(m), merge(std::move(op)), t(n + 1, Fenwick<T, Merge>(m, merge)) {
+        : n(n), m(m), merge(std::move(op)),
+          t(std::size_t(std::max(0, n)) + 1, Fenwick<T, Merge>(std::max(0, m), merge)) {
         assert(n >= 0 and m >= 0);
     }
 
@@ -30,7 +31,9 @@ struct MatBIT {
 
     T rangeQuery(int u, int l, int d, int r) const {
         assert(0 <= u and u <= d and d <= n and 0 <= l and l <= r and r <= m);
-        return posQuery(d - 1, r - 1) + posQuery(u - 1, l - 1)
-             - posQuery(d - 1, l - 1) - posQuery(u - 1, r - 1);
+        if (u == d or l == r)
+            return T{};
+        return (posQuery(d - 1, r - 1) - posQuery(d - 1, l - 1))
+             - (posQuery(u - 1, r - 1) - posQuery(u - 1, l - 1));
     }
 };

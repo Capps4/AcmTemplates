@@ -54,6 +54,10 @@ class ImplicitTreap {
     }
 
     std::pair<int, int> part(int p, int k) {
+        if (k == 0)
+            return {-1, p};
+        if (k == size(p))
+            return {p, -1};
         stk.clear();
         while (p != -1) {
             down(p);
@@ -178,6 +182,8 @@ public:
 
     void erase(int l, int r) {
         test(l, r);
+        if (l == r)
+            return;
         auto [a, c] = part(rt, r);
         auto [b, m] = part(a, l);
         rt = join(b, c);
@@ -198,6 +204,8 @@ public:
 
     void reverse(int l, int r) {
         test(l, r);
+        if (r - l <= 1)
+            return;
         auto [a, c] = part(rt, r);
         auto [b, m] = part(a, l);
         flip(m);
@@ -207,11 +215,27 @@ public:
     Info query(int l, int r) {
         test(l, r);
         assert(l < r);
-        auto [a, c] = part(rt, r);
-        auto [b, m] = part(a, l);
-        Info res = t[m].pre;
-        rt = join(join(b, m), c);
-        return res;
+        return qry(rt, l, r);
+    }
+
+private:
+    Info qry(int p, int lo, int hi) {
+        if (lo == 0 and hi == t[p].siz)
+            return t[p].pre;
+        down(p);
+        int ls = size(t[p].l);
+        if (hi <= ls)
+            return qry(t[p].l, lo, hi);
+        if (lo > ls)
+            return qry(t[p].r, lo - ls - 1, hi - ls - 1);
+        bool hasL = lo < ls, hasR = hi > ls + 1;
+        if (!hasL and !hasR)
+            return t[p].val;
+        if (!hasL)
+            return t[p].val + qry(t[p].r, 0, hi - ls - 1);
+        if (!hasR)
+            return qry(t[p].l, lo, ls) + t[p].val;
+        return qry(t[p].l, lo, ls) + t[p].val + qry(t[p].r, 0, hi - ls - 1);
     }
 };
 

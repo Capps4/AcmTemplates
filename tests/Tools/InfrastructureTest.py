@@ -400,6 +400,41 @@ int main() {
         self.assertTrue(all(r['phase'] == 'dependencies' for r in records if r['status'] == 'failed'))
         self.assertFalse(any(p.is_dir() and p.name.startswith('test-') for p in config.CACHE.iterdir()))
 
+    def test_category_shard_runs_multiple_modules_and_isolates_failure(self):
+        if not Common.can_localize():
+            self.skipTest('object localization unavailable')
+        for mod, ret in (('ModA', '0'), ('ModB', '0')):
+            (self.root / f'src/core/Cat/{mod}').mkdir(parents=True)
+            (self.root / f'tests/Correctness/core/Cat/{mod}').mkdir(parents=True)
+            (self.root / f'src/core/Cat/{mod}/code.hpp').write_text(f'#pragma once\ninline int val() {{ return {ret}; }}\n')
+            (self.root / f'tests/Correctness/core/Cat/{mod}/Test.cpp').write_text(
+                f'#include "../../../../../src/core/Cat/{mod}/code.hpp"\n'
+                f'#include <cstdio>\n'
+                f'int main() {{ std::puts("CASE_PASS {mod}/ok\\nCASE_TIME {mod}/ok 0.1"); return val(); }}\n')
+        (self.root / 'Manifest.json').write_text(json.dumps([
+            dict(module='ModA', path='src/core/Cat/ModA', dependencies=[]),
+            dict(module='ModB', path='src/core/Cat/ModB', dependencies=[]),
+        ]))
+        (self.root / 'tests/Correctness/Cases.json').write_text(json.dumps({'addedCases': [
+            dict(id='ModA/ok', module='ModA', header='src/core/Cat/ModA/code.hpp', source='tests/Correctness/core/Cat/ModA/Test.cpp', scenario='ok', oracle='0'),
+            dict(id='ModB/ok', module='ModB', header='src/core/Cat/ModB/code.hpp', source='tests/Correctness/core/Cat/ModB/Test.cpp', scenario='ok', oracle='0'),
+        ]}))
+        script = ('from tools.Run import run; import json, tools as config; '
+                  'config.RIGHT_PROFILES = ("optimized",); '
+                  'print(json.dumps(run(["ModA", "ModB"])))')
+        p1 = subprocess.run([sys.executable, '-B', '-c', script], cwd=self.root, capture_output=True, text=True, timeout=60)
+        self.assertEqual(p1.returncode, 0, p1.stdout + p1.stderr)
+        r1 = json.loads(p1.stdout)
+        self.assertTrue(r1['passed'])
+        self.assertEqual({r['module']: r['status'] for r in r1['records']}, {'ModA': 'passed', 'ModB': 'passed'})
+        # Break ModA only: ModA must fail while ModB in the same shard still passes.
+        (self.root / 'src/core/Cat/ModA/code.hpp').write_text('#pragma once\ninline int val() { return 1; }\n')
+        p2 = subprocess.run([sys.executable, '-B', '-c', script], cwd=self.root, capture_output=True, text=True, timeout=60)
+        self.assertEqual(p2.returncode, 0, p2.stdout + p2.stderr)
+        r2 = json.loads(p2.stdout)
+        self.assertFalse(r2['passed'])
+        self.assertEqual({r['module']: r['status'] for r in r2['records']}, {'ModA': 'failed', 'ModB': 'passed'})
+
 
 if __name__ == '__main__':
     unittest.main()

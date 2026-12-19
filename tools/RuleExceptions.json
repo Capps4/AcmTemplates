@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "date": "2026-10-25",
+  "date": "2026-12-19",
   "scope": "active template headers only; semantic exceptions, not correctness evidence",
   "reviews": [
     {
@@ -10,7 +10,7 @@
     },
     {
       "id": "src/core/Math/Combinatorics/code.hpp:R04:getMod",
-      "fingerprint": "9177d5676108aa8b21284943f482cfb2f5f798e84d35d69300931a7c4804042c",
+      "fingerprint": "c07d0af959cf87677272c743001d1864e6dcfc12aa333b99a69cb226bab9d7f1",
       "reason": "getMod 是本文件使用的既有公共接口/公开字段或跨模块协议；保留调用兼容，接口改名需另行确认。"
     },
     {
@@ -20,8 +20,8 @@
     },
     {
       "id": "src/core/Graph/Flow/CostFlow/code.hpp:R09:is_integral_v",
-      "fingerprint": "554ad4e3f3793d92a2efc1345628647a5c4bdf96d02b3a48d9aef2127140e153",
-      "reason": "容量为至多 64 位整型、费用为至多 64 位有符号整型，保证宽整数势能与反边费用表示；不接受浮点截断。"
+      "fingerprint": "5f1bad9b37a7ce749a789a3f636396bd76c1b660174e1154a09b46c2b26dbee8",
+      "reason": "容量为非 bool 的至多 64 位整型、费用为至多 64 位有符号整型，保证宽整数势能与反边费用表示。"
     },
     {
       "id": "src/core/Graph/Flow/CostFlow/code.hpp:R09:is_signed_v",
@@ -65,12 +65,12 @@
     },
     {
       "id": "src/core/Graph/Connectivity/EdgeBiconnectedComponent/code.hpp:R04:cutDeg",
-      "fingerprint": "9460542b6f27b45bc697aaf2951b704172caa939fa4c7a84c4e872e1df30e323",
+      "fingerprint": "6afb9c38a734e50bf4cc51d64c65f4d82951d7c0238b7f9122a1ee2c14022c4a",
       "reason": "既有模板 公开桥度数，本轮补上未赋值的正确性问题。"
     },
     {
       "id": "src/core/Graph/Connectivity/EdgeBiconnectedComponent/code.hpp:R04:componentNum",
-      "fingerprint": "d490af04cc03c92d0f58bd3d23c6f3f6bc241af68670ca5eabe30c37422c2cea",
+      "fingerprint": "3b72f5b58488cfaa256b965a6c8d32b2a64d121303a8652a46c5f7f90dad412b",
       "reason": "既有模板 公开原图连通分量计数。"
     },
     {
@@ -89,18 +89,13 @@
       "reason": "继承 std::vector 的构造函数名称，保留标准接口。"
     },
     {
-      "id": "src/core/Utilities/FastInputOutput/code.hpp:R04:buffer",
-      "fingerprint": "32a564389a579f95bc85a2f39cdda5e6c9ae24b7e6ab6a2ca6e3b825afdaae87",
-      "reason": "用户明确要求 FastInputOutput 采用 既有模板 且不要改写；buffer 是原缓冲/状态/流协议中的名字，仅补严格编译数组初始化。"
-    },
-    {
       "id": "src/core/Utilities/FastInputOutput/code.hpp:R04:ended",
-      "fingerprint": "ceb1dfd3fff74a4b5f52b5c3d252a0e873e87c7dec0fb78fc623c8e11d5c3934",
+      "fingerprint": "da0d4aef6c08d345c53bacb96c1deb94e4569ef4a6637e0280a936e901cc5830",
       "reason": "用户明确要求 FastInputOutput 采用 既有模板 且不要改写；ended 是原缓冲/状态/流协议中的名字，仅补严格编译数组初始化。"
     },
     {
       "id": "src/core/Utilities/FastInputOutput/code.hpp:R04:failed",
-      "fingerprint": "476d53cca32dfa563275e91e0853de9f09647bbaa36ad65f7b8461765f1da987",
+      "fingerprint": "c932c95459731fd64a745eaa656f03ec327456e68c1bf0a155f3aed478dcf493",
       "reason": "用户明确要求 FastInputOutput 采用 既有模板 且不要改写；failed 是原缓冲/状态/流协议中的名字，仅补严格编译数组初始化。"
     },
     {
@@ -115,12 +110,12 @@
     },
     {
       "id": "src/core/Utilities/FastInputOutput/code.hpp:R05:body",
-      "fingerprint": "52efd3f8b6fc156d0f68ff25987f4b4cd5e588be6677018275d570b3d6fea724",
+      "fingerprint": "d4e84880fd7f3c4409c1cbd4f1a902f284fd03ff09beb884b85a8fe7252f9f98",
       "reason": "用户指定的 既有模板 整数读写和短状态分支；人工合并控制流/多语句候选 34/188 行（18.09%），低于 30%。"
     },
     {
       "id": "src/core/Utilities/FastInputOutput/code.hpp:R06:packed",
-      "fingerprint": "7276dac9661867d88acf44b0473e98454cf008f7f1812b4c4b0ffcb5d009f173",
+      "fingerprint": "f194de4c868959ad2f1759c36608ee016cd7f2ee2fcf37da574bcca736326da6",
       "reason": "用户指定的 既有模板 整数读写和短状态分支；人工合并控制流/多语句候选 34/188 行（18.09%），低于 30%。"
     },
     {
@@ -135,17 +130,17 @@
     },
     {
       "id": "src/core/Utilities/FastInputOutput/code.hpp:R04:negative",
-      "fingerprint": "ad67850c1bbe8f9ffad6aaff7b1f017fe4638ede106dc27fb73219c301cf0975",
+      "fingerprint": "fcb56dcaa11cc09d4c84367261e5d1530a5e4d94ba8362eddef54d668507d28b",
       "reason": "用户明确要求 FastInputOutput 采用 既有模板 且不要改写；negative 是原缓冲/状态/流协议中的名字，仅补严格编译数组初始化。"
     },
     {
       "id": "src/core/Utilities/FastInputOutput/code.hpp:R04:source",
-      "fingerprint": "8b7d71f5fa2a8f8460eb3e131a9fb8883d3f8bfd30329688753b79370b632e0c",
+      "fingerprint": "fdc4711b2f5f729e40faf7bf9453d67bfc02abaa07d3056aad589458dc999971",
       "reason": "用户明确要求 FastInputOutput 采用 既有模板 且不要改写；source 是原缓冲/状态/流协议中的名字，仅补严格编译数组初始化。"
     },
     {
       "id": "src/core/Utilities/FastInputOutput/code.hpp:R04:stdin",
-      "fingerprint": "8b7d71f5fa2a8f8460eb3e131a9fb8883d3f8bfd30329688753b79370b632e0c",
+      "fingerprint": "fdc4711b2f5f729e40faf7bf9453d67bfc02abaa07d3056aad589458dc999971",
       "reason": "用户明确要求 FastInputOutput 采用 既有模板 且不要改写；stdin 是原缓冲/状态/流协议中的名字，仅补严格编译数组初始化。"
     },
     {
@@ -180,7 +175,7 @@
     },
     {
       "id": "src/core/Utilities/FastInputOutput/code.hpp:R04:drain",
-      "fingerprint": "867e25951838b573e59819e611f8cad9555ff92c519f8f0e706417e159c64397",
+      "fingerprint": "a970431e690d61486615a2eca02c1f08bc80c3ed17974ec0db432f269c649ae2",
       "reason": "用户明确要求 FastInputOutput 采用 既有模板 且不要改写；drain 是原缓冲/状态/流协议中的名字，仅补严格编译数组初始化。"
     },
     {
@@ -189,28 +184,23 @@
       "reason": "用户明确要求 FastInputOutput 采用 既有模板 且不要改写；writeInt 是原缓冲/状态/流协议中的名字，仅补严格编译数组初始化。"
     },
     {
-      "id": "src/core/Utilities/FastInputOutput/code.hpp:R04:digits",
-      "fingerprint": "878107668e3f5015c98e3b25a89a95d55b6f31039e84380720291bd3f1ce0312",
-      "reason": "用户明确要求 FastInputOutput 采用 既有模板 且不要改写；digits 是原缓冲/状态/流协议中的名字，仅补严格编译数组初始化。"
-    },
-    {
       "id": "src/core/Utilities/FastInputOutput/code.hpp:R04:pairs",
-      "fingerprint": "a9a4d33ba7d6f5f26b63289708fd36f285777ff83a9d4822a33e4f54a9f3495a",
+      "fingerprint": "edd6a660d303b96b71d35440ae85f165d88e6546b46001e771772bdc5e22e247",
       "reason": "用户明确要求 FastInputOutput 采用 既有模板 且不要改写；pairs 是原缓冲/状态/流协议中的名字，仅补严格编译数组初始化。"
     },
     {
       "id": "src/core/Utilities/FastInputOutput/code.hpp:R04:write",
-      "fingerprint": "dd867aea23e67ffa238ab814811363d40682ca0fa407c42db2cabeba4f2c39e4",
+      "fingerprint": "0fcac84f74696c93b78a97bb06239bf1199edc498390d7768f8e9e3094069d26",
       "reason": "用户明确要求 FastInputOutput 采用 既有模板 且不要改写；write 是原缓冲/状态/流协议中的名字，仅补严格编译数组初始化。"
     },
     {
       "id": "src/core/Utilities/FastInputOutput/code.hpp:R04:target",
-      "fingerprint": "de1d05db9d5b2b83f457f762409f422292238a86d22f81cd44640f8d35799d56",
+      "fingerprint": "29b1d73c830c459a22acc15761e01abe49ae4eb91b141511f95a4c5bf27a4eae",
       "reason": "用户明确要求 FastInputOutput 采用 既有模板 且不要改写；target 是原缓冲/状态/流协议中的名字，仅补严格编译数组初始化。"
     },
     {
       "id": "src/core/Utilities/FastInputOutput/code.hpp:R04:stdout",
-      "fingerprint": "de1d05db9d5b2b83f457f762409f422292238a86d22f81cd44640f8d35799d56",
+      "fingerprint": "29b1d73c830c459a22acc15761e01abe49ae4eb91b141511f95a4c5bf27a4eae",
       "reason": "用户明确要求 FastInputOutput 采用 既有模板 且不要改写；stdout 是原缓冲/状态/流协议中的名字，仅补严格编译数组初始化。"
     },
     {
@@ -255,8 +245,8 @@
     },
     {
       "id": "src/core/Math/Numeric/FloatPointNumber/code.hpp:R09:is_same_v",
-      "fingerprint": "4521e8e2e9668b7450047f2c411dfa96c07cc23158c50924ce7636e7789fca14",
-      "reason": "底层 T 必须为浮点；输入按 float/double/long double 选择对应解析函数。"
+      "fingerprint": "65ef22d4f042729f33a17765abcb8320d5329f0aaf9c89cbf3b49515c88982b3",
+      "reason": "按 float/double/long double 区分默认 EPS 与 stod/stof/stold 解析函数。"
     },
     {
       "id": "src/core/Math/Numeric/FloatPointNumber/code.hpp:R04:atan2",
@@ -281,11 +271,6 @@
     {
       "id": "src/extra/Math/GaussianElimination/code.hpp:R09:is_integral_v",
       "fingerprint": "01f4ca4c8b0a9df4c185c777fe05af4bd6f095f13ca96e4fdab0f9fd36ee4f39",
-      "reason": "检测 const inv() 且结果可转为 T，选择行逆元路径；浮点选择主元，普通整数不是所需的域。"
-    },
-    {
-      "id": "src/extra/Math/GaussianElimination/code.hpp:R09:is_floating_point_v",
-      "fingerprint": "0a94296aa7ecb944e61a7f4cb52e543da89f135d6128bf36302ae53a42f1532d",
       "reason": "检测 const inv() 且结果可转为 T，选择行逆元路径；浮点选择主元，普通整数不是所需的域。"
     },
     {
@@ -645,22 +630,22 @@
     },
     {
       "id": "src/extra/Geometry/Geo3/code.hpp:R09:is_integral_v",
-      "fingerprint": "2db717f8b5c01daa3f5e1f5e17cd0e049d3aaf33e7b89c406a2af79e1fd554d1",
-      "reason": "整数坐标提升点积/叉积/三重积并返回 Float 距离，浮点保留原标量，区分结果表示。"
+      "fingerprint": "c5c5891eb268aae4608b9704676b9f46ea567a7642aba242ae05f6804cbfa496",
+      "reason": "编译期区分整型与浮点坐标，整型走宽类型与防溢出 hypot，浮点在 Line::dist 等处走单次 sqrt 与相对容差。"
     },
     {
       "id": "src/extra/Geometry/Geo3/code.hpp:R04:toVec",
-      "fingerprint": "8114dcc75749b3d584eb7dbcbcd0dce1662bd33ff35124ac4751dd4d70ab1218",
+      "fingerprint": "7e5a719b65b4eb273fa90ed847216e2c12b3d44256aabce130154e2da4d75497",
       "reason": "与 Geo2 相同的公开点转位置向量接口。"
     },
     {
       "id": "src/extra/Geometry/Geo3/code.hpp:R04:cross",
-      "fingerprint": "a9474fdd014899bdce406f7cc39764bed28e3cbb45cb8232ad70c1dce0ac89d2",
+      "fingerprint": "be2d87a0821de74b6cdd0761c39880aa7bb4bd3d17608c9dd24df5ea022bacd8",
       "reason": "公开向量叉积接口。"
     },
     {
       "id": "src/extra/Geometry/Geo3/code.hpp:R04:triple",
-      "fingerprint": "8f0e1064cc41531d1f224dc2d8f3600e6806ed73955cc93b16c1c92fe8ea1197",
+      "fingerprint": "8678268f9dd83d142e8206c0067d48f195adb5a422475fffd6b993631e5bb8d5",
       "reason": "公开三重积接口，保留宽整数结果。"
     },
     {
@@ -709,13 +694,8 @@
       "reason": "HashMap 的实现命名空间；内部类已按用户要求改 Impl / Pool，私有运行变量已缩名。"
     },
     {
-      "id": "src/core/DataStructures/Map/HashMap/code.hpp:R05:body",
-      "fingerprint": "654d04d1da3ecddc1e1ebd33f9a9e8d887ba4d089fe284fc87158d3abf0c362b",
-      "reason": "用户明确要求 既有模板 实现适度压行到 200–210 行；保留短池状态与纯查询分支，实际压行低于 30%。"
-    },
-    {
       "id": "src/core/DataStructures/Map/HashMap/code.hpp:R07:&&",
-      "fingerprint": "0dee450b4184ee791f4f232252ae62efc211e54e0e70fe77325e52d74162fe7f",
+      "fingerprint": "0cf9f1a6ff946ae6be7f60b1269dd7bdcb209478d571f290cee850ff1e084ffc",
       "reason": "逐处核对为移动/转发/引用限定或宏引用参数的 &&，不是逻辑与。"
     },
     {
@@ -735,7 +715,7 @@
     },
     {
       "id": "src/core/Math/LinearBasis/code.hpp:R04:canZero",
-      "fingerprint": "7526febf508a5fc3d1088f405cd16c1471109cce2450ddecbf5e546a69b35135",
+      "fingerprint": "f4c2391cbe6d3552df9d2884ad99f002c23da4d69d707b44b788185506871e84",
       "reason": "canZero 是本文件使用的既有公共接口/公开字段或跨模块协议；保留调用兼容，接口改名需另行确认。"
     },
     {
@@ -815,18 +795,18 @@
     },
     {
       "id": "src/core/Utilities/ListHelper/code.hpp:R04:result",
-      "fingerprint": "8efb71d29cf1f3f38d31c8a47177ac9933761b2eeb5b27fb8322474683a32488",
+      "fingerprint": "43f42dd075d8d7f515ce92550185c18ababe944f01f61f17f03ede6a8d6eab52",
       "reason": "既有模板 管道的拥有结果，避免与借用输入 a 混淆；按用户指定保留结构及名字。"
     },
     {
       "id": "src/core/Utilities/ListHelper/code.hpp:R09:is_integral_v",
-      "fingerprint": "c6164f13a798dba6b6cf6aea14332234608c36945bd9c6038149fd99b60a5456",
+      "fingerprint": "1cf05343e994645cfdcba9ebe8c70bc3b4f1e20e87d8e6d4a5db32e6f125e599",
       "reason": "既有模板 的容器/比较器分派和借用/消费判断：vector 整数采用基数排序、bool 禁止 make_unsigned；成员返回 void/引用与右值所有权必须区分。"
     },
     {
       "id": "src/core/Utilities/ListHelper/code.hpp:R09:is_same_v",
-      "fingerprint": "86c9db8df715a45ece3a866d109fd62b24a6840f1a49e31527a8134935ffd9cf",
-      "reason": "既有模板 的容器/比较器分派和借用/消费判断：vector 整数采用基数排序、bool 禁止 make_unsigned；成员返回 void/引用与右值所有权必须区分。"
+      "fingerprint": "a5d6b8dff0cfaefbdfa80c73829057943db3ccde84f9cbf4fd34dc6038801321",
+      "reason": "编译期识别默认比较器 std::less<> / std::less<T> 与 std::vector<T> 类型，仅在合法整型向量上分派基数排序并规避 bool 特化。"
     },
     {
       "id": "src/core/Utilities/ListHelper/code.hpp:R04:passes",
@@ -980,7 +960,7 @@
     },
     {
       "id": "src/core/Graph/Flow/MaxFlow/code.hpp:R09:is_floating_point_v",
-      "fingerprint": "e7dbbdf8676b426020949705188db6d68cef7d2e750480f737ff0bbdba90661c",
+      "fingerprint": "4b864e50889bf3303906ba9b6d093894530e7a9aac167fbedbc91c510e34b2e4",
       "reason": "容量需要非 bool 算术类型；浮点容量额外检查有限值，整数不调用浮点检查。"
     },
     {
@@ -995,7 +975,7 @@
     },
     {
       "id": "src/core/Graph/Flow/MaxFlow/code.hpp:R04:first",
-      "fingerprint": "853ed605f5eb74e8460f1e1b9451a290e49e536e8f196ef89f6c63297d3535e1",
+      "fingerprint": "02f5aea3ea948b7ed4a2df4198e5b09f2b79fed7e84afcd078a3cf83baca0dbf",
       "reason": "std::pair 的 first 成员是标准接口，不能随内部命名规则改动。"
     },
     {
@@ -1070,7 +1050,7 @@
     },
     {
       "id": "src/core/Math/Numeric/ModuloInteger/code.hpp:R04:getMod",
-      "fingerprint": "ea1663a034ee47e219fbca51963fa12a408a296ced899d49f095478187f11128",
+      "fingerprint": "71d44fd024bed1dfe2d6e0415a7ef408ad359fa4d78fe665fd564f9a2b935a89",
       "reason": "公开固定/动态模数查询入口。"
     },
     {
@@ -1090,7 +1070,7 @@
     },
     {
       "id": "src/core/Math/NumberTheoreticTransform/code.hpp:R04:canTransform",
-      "fingerprint": "63bc42abeac19798724bd56e2ddf70812cee30a7f3650f1b6964428537b9fe83",
+      "fingerprint": "f5281ea31a0b6aaae13172d51935916bf849119a1c26987cf6ea4a89dcc69b5e",
       "reason": "canTransform 是本文件使用的既有公共接口/公开字段或跨模块协议；保留调用兼容，接口改名需另行确认。"
     },
     {
@@ -1105,7 +1085,7 @@
     },
     {
       "id": "src/core/Math/NumberTheoreticTransform/code.hpp:R04:power",
-      "fingerprint": "8f67ff98b968c878074f38d42c58af739059e20fa3154cf539e534de205f4089",
+      "fingerprint": "6b07e32bce75b445236a3621d5765b3a947aede7c3d0a4d065a51abf559817f5",
       "reason": "Z 的公开模幂及 Poly 的公开形式幂；root() 验证原根质因子条件，initW() 构造单位根，系数直接使用 Z。"
     },
     {
@@ -1137,11 +1117,6 @@
       "id": "src/core/Math/NumberTheoreticTransform/code.hpp:R04:integr",
       "fingerprint": "916fc442be7ac23c4d32aa8b425bdd63fe73916b6cc1b6a80e5b2ec990efe925",
       "reason": "公开多项式积分运算。"
-    },
-    {
-      "id": "src/core/Math/NumberTheoreticTransform/code.hpp:R07:&&",
-      "fingerprint": "e652cae36436b2ef3b0f57391eedb959f5c3964ec1136df051c6092bcbe91141",
-      "reason": "逐处核对为移动/转发/引用限定或宏引用参数的 &&，不是逻辑与。"
     },
     {
       "id": "src/core/Math/NumberTheory/PollardRho/code.hpp:R09:is_integral_v",
@@ -1305,7 +1280,7 @@
     },
     {
       "id": "src/core/DataStructures/RangeQuery/SparseSegTree/code.hpp:R09:is_same_v",
-      "fingerprint": "ecff192bcdf27ee39e7ace23cd7ab2f4f18add64b2d04f2bbd011290031fd201",
+      "fingerprint": "74574839438302e6f4bceeb88c2d5cf7965774d446d0964031c2bc423d94b4b8",
       "reason": "区分 Info 值与单参数回调、限制区间接口的 Tag 类型、拒绝带标记自定义叶子合并，并区分原地/COW 路径；各项对应调用或所有权语义。"
     },
     {
@@ -1325,7 +1300,7 @@
     },
     {
       "id": "src/core/String/StringHash/code.hpp:R09:is_same_v",
-      "fingerprint": "33564dfc95e4a24a2d57c4f59a7ad4b620f10a1f0ad7bd40789a7b401ba41a54",
+      "fingerprint": "561a9cb5440a75aa7805f4fd3474f75724dfd9706fb55d4de7dc667ce5506092",
       "reason": "整数、无符号字节及 vector<bool> 代理分别编码；负整数需模归一化，不能删掉分支改变符号序列。"
     },
     {
@@ -1359,31 +1334,6 @@
       "reason": "既有模板 公开分量计数。"
     },
     {
-      "id": "src/core/String/SuffixArray/code.hpp:R09:is_integral_v",
-      "fingerprint": "35829d5badf956f8e2c62f4976cf28a940a792858c3bcf5d5a059db5f33f3737",
-      "reason": "只把 1 字节整数按 unsigned byte 初排，其他值使用 <；不引入 Compare。"
-    },
-    {
-      "id": "src/core/String/SuffixArray/code.hpp:R04:countSort",
-      "fingerprint": "065155df9c8dfef506e0769afcb36c19d84e60a8e4b9a2bfd4916b7090c0a654",
-      "reason": "用户明确要求从 既有模板 分离出的计数排序函数名。"
-    },
-    {
-      "id": "src/core/String/SuffixArray/code.hpp:R04:oldrk",
-      "fingerprint": "f2b30cbefc9cc1ab2deecc6e9d60bcc9d70e1783351040e926b3150cf0bb496f",
-      "reason": "既有模板 的上一轮排名数组，与当前 rk 分开，计算 equal 的不变量。"
-    },
-    {
-      "id": "src/core/String/SuffixArray/code.hpp:R04:equal",
-      "fingerprint": "3e54d83960190f4dede260da5f5485d92453f43577c6040729459e969a6cd0d4",
-      "reason": "用户明确要求保留独立的倍增排名相等函数。"
-    },
-    {
-      "id": "src/core/String/SuffixArray/code.hpp:R04:calcHeight",
-      "fingerprint": "3a0db68ce6c35e28cd169cb21800e22aeef517fa93e30b053598c5bc4b1e982f",
-      "reason": "用户明确要求从 既有模板 分离出的 LCP 函数名。"
-    },
-    {
       "id": "src/core/Graph/TopSort/code.hpp:R04:endPoint",
       "fingerprint": "ddb346b8a3440577fba58bb8e7299e0f8081b3c28048955e4d61b064811f8cf0",
       "reason": "endPoint 是本文件使用的既有公共接口/公开字段或跨模块协议；保留调用兼容，接口改名需另行确认。"
@@ -1400,12 +1350,12 @@
     },
     {
       "id": "src/core/Graph/Trees/Tree/code.hpp:R04:first",
-      "fingerprint": "75fbd0114386a72b5872cd9faac0e60578d7825a105c89e4e43a6461f7ea0c02",
+      "fingerprint": "5e68ff8e3c648e8faaac1a16dc837358b9ea179bdde8b52212e2ef0dc9c05b8a",
       "reason": "std::pair::first 标准成员，用于边端点与虚树点编号；Heavy 的旧局部 first 已删除。"
     },
     {
       "id": "src/core/Graph/Trees/Tree/code.hpp:R04:enter",
-      "fingerprint": "45bf5000f0711f9f62fe6e6c75814ec96f8e1d793e04e46a313fb30292d394ee",
+      "fingerprint": "a300c9c88bcde5cb27940133f6265ca50a474b3b62a8f3c54c118b9770b37ee2",
       "reason": "用户确认的遍历公开钩子；在处理孩子前接收父节点 pt 与当前入边，根使用 int 占位边。"
     },
     {
@@ -1520,7 +1470,7 @@
     },
     {
       "id": "src/core/Graph/Trees/Tree/code.hpp:R04:points",
-      "fingerprint": "9e15f4375a7f3f77874f247440bce57bf5009181c0f7e0951935d0bddd778c4d",
+      "fingerprint": "b0a3402d6373816bec5c3186e2b2200019428135d99783a27080d11d7aaf4dd9",
       "reason": "既有模板 的点/输入下标 pair 临时序列。"
     },
     {
@@ -1535,13 +1485,8 @@
     },
     {
       "id": "src/core/Graph/Trees/Tree/code.hpp:R04:stack",
-      "fingerprint": "7e52724be774fa47987b54d42143634859750ee34be16e1c19e17c5e20c6bef1",
+      "fingerprint": "36abad10920c4a305d1dd21176bf83ac81050d0f5825c5c3d7bafb01539a556a",
       "reason": "既有模板 虚树祖先工作栈，按用户基线保留。"
-    },
-    {
-      "id": "src/core/Graph/Trees/Tree/code.hpp:R04:ancestor",
-      "fingerprint": "5143715ea9759969aeecdc9cc64dfe2a490a2a89a2eca99c3fda62f5693e2359",
-      "reason": "既有模板 虚树中已闭包的 LCA，按用户要求保留局部命名。"
     },
     {
       "id": "src/core/DataStructures/Map/TreeMap/code.hpp:R04:_treemap",
@@ -1590,8 +1535,8 @@
     },
     {
       "id": "src/core/DataStructures/Map/TreeMap/code.hpp:R09:is_same_v",
-      "fingerprint": "e0064dbe72dd0c6e3803e25b33f4af9f87f33d280c6f81ce75ec8de5268664b5",
-      "reason": "保留资源值重置、const 迭代器及 vector<bool> 引用类型；比较器异常属性决定 noexcept，int 热节点布局仍需明确约束。"
+      "fingerprint": "812dc508c3e197561cb016c05d19a46557c5897c7e121e3fd6a8408995dc0e70",
+      "reason": "区分默认 Key/Value/std::less<Key> 契约，在默认小于比较下转发 std::less<> 命中 radixSort。"
     },
     {
       "id": "src/core/DataStructures/Map/TreeMap/code.hpp:R07:&&",
@@ -1620,7 +1565,7 @@
     },
     {
       "id": "src/core/DataStructures/Map/TreeMap/code.hpp:R04:sorted",
-      "fingerprint": "885a97e9192c657bc2604508b21dac489597d77219a44412f2ef74377e61e6dd",
+      "fingerprint": "888796f01c4cde4cb3889419b340a7f40f309e91913707412ecc987aee065a2a",
       "reason": "sorted 是本文件使用的既有公共接口/公开字段或跨模块协议；保留调用兼容，接口改名需另行确认。"
     },
     {
@@ -1675,7 +1620,7 @@
     },
     {
       "id": "src/core/Graph/Connectivity/VertexBiconnectedComponent/code.hpp:R04:componentNum",
-      "fingerprint": "764cc05a08f6a1438a8891e73ef561bc1e04570fa6955291c3db3202bf333a94",
+      "fingerprint": "b0457edb45030b64effef3f7022e424e61f15d3dfe7a90fd7ae1942e5c3e1968",
       "reason": "既有模板 公开原图连通分量计数。"
     },
     {
@@ -1695,7 +1640,7 @@
     },
     {
       "id": "src/core/String/AcAutomaton/code.hpp:R04:order",
-      "fingerprint": "da610146f00c682ddbe8b506caee79316fd559c7a53f4bcdf51c517846d3bcea",
+      "fingerprint": "3edb8cd1a811f8cf376cbe84cc4115e375513416da875a3f4644bb800077c7b0",
       "reason": "公开的原始 Trie BFS 顺序；失败父亲在前，调用方据此传播外部数组。"
     },
     {
@@ -1775,12 +1720,12 @@
     },
     {
       "id": "src/extra/DataStructures/RangeBIT/code.hpp:R04:multIndex",
-      "fingerprint": "714ad5351ff824d09df109488d7f9c53c635a050b4a8aa5ab5b4dd50773dfac2",
+      "fingerprint": "7ced5d909e76ae9c46b028fd34e005024b513ade96384c2cf4f81f1cc5261c16",
       "reason": "原 RangeBIT 的公开差分乘下标辅助接口，维持数组 O(n) 构造。"
     },
     {
       "id": "src/extra/DataStructures/RangeBIT/code.hpp:R04:query",
-      "fingerprint": "13e0451addaa0de26cb6364e842419829055d83712ad876de0f20065eb9fa217",
+      "fingerprint": "65d368b7db2bf566cc76f902f3f7d85661e5051015c2951767920f3dc2e21375",
       "reason": "调用 core Fenwick 的公开闭前缀查询接口。"
     },
     {
@@ -1795,12 +1740,12 @@
     },
     {
       "id": "src/extra/DataStructures/MatBIT/code.hpp:R04:merge",
-      "fingerprint": "b68458918577192717a9c5a7bbe17acebe95955ca578c748dd864445655b6b3a",
+      "fingerprint": "e12672ca8a55f329ceba89ca1141993d0b329f0a1eb83457b2e01d81726c8770",
       "reason": "继承原 MatBIT 的比较/合并对象参数与公开成员，明确自定义交换幺半群前缀语义。"
     },
     {
       "id": "src/extra/DataStructures/MatBIT/code.hpp:R04:posQuery",
-      "fingerprint": "56be63f878b20a390e23eabc101318bd519b3ac17cb4365a942d0915dc90b997",
+      "fingerprint": "c2c1f8a904a451561ece145b51cc20746f54b7a386d9f672281dfe7be650293a",
       "reason": "原公开二维闭前缀查询接口，-1 边界为单位元。"
     },
     {
@@ -1830,7 +1775,7 @@
     },
     {
       "id": "src/extra/DataStructures/RangeMatBIT/code.hpp:R04:query",
-      "fingerprint": "a1a6836d8b4f024930c9192d53f0a1f5867e784817f507a3c5fcb8f36174305b",
+      "fingerprint": "e49116e6e708365509ac6b410ed7449a450ed0aa735952d3d695227aaacb4af4",
       "reason": "矩形前缀求和的经典 query 名称，与公开 rangeQuery 配对；独立命名防止坐标端点换算混淆。"
     },
     {
@@ -1840,17 +1785,17 @@
     },
     {
       "id": "src/extra/DataStructures/LiChaoTree/code.hpp:R04:query",
-      "fingerprint": "84235388b903f7f479e6e772ba64eb5d253357cfcfb877f24e14d2016c9cd999",
+      "fingerprint": "567c55edda338d52da70449875185f77474d39520d9497d382e3e3a4dcdd628c",
       "reason": "原公开最优值查询接口；同名私有重载沿离散树路径选择直线下标。"
     },
     {
       "id": "src/extra/Sequence/PartialOrder3D/code.hpp:R04:partialOrder",
-      "fingerprint": "9b96f18432e56bde8c02c9bc5f48ce8f1151b508eb62bb05a40d1eec4de75783",
+      "fingerprint": "1044048573359180d92535e0acee5765c3ccd33d99f93f5b4d0dfc3eefe7ec3b",
       "reason": "原公开三维偏序函数名，保留模板调用方式。"
     },
     {
       "id": "src/extra/Sequence/PartialOrder3D/code.hpp:R04:query",
-      "fingerprint": "99d1fc164305ead25c44d442a939a056cf70501163ba776a28f86cf42ae7032a",
+      "fingerprint": "c5cd7687998e4dc1cafaa624878afabdb1853a91a92f14a0dd1af84945414641",
       "reason": "调用 core Fenwick 的公开闭前缀接口。"
     },
     {
@@ -1870,7 +1815,7 @@
     },
     {
       "id": "src/extra/Tree/TreeDiameter/code.hpp:R04:diameter",
-      "fingerprint": "8299089606a9603ebed34621e2641f6d16ef8ad21f926a3eeee14ae88fd6db44",
+      "fingerprint": "59d9a9189a9edf28da5191c86b14eff3e4d815c2b27f3cae592b1d4c19256cbe",
       "reason": "原公开直径值，与 v1/v2 两端点共同定义返回协议。"
     },
     {
@@ -1885,7 +1830,7 @@
     },
     {
       "id": "src/extra/Geometry/PolarTwoPointer/code.hpp:R04:cross",
-      "fingerprint": "8074b95a0ed9004e8af4b17bc544f9b5488e1f220114981fc06218f68b26a884",
+      "fingerprint": "667c027fdb6d64d5ee3907ca475f5c28542537072e5aa52a572bec9c1bc73057",
       "reason": "调用 core Geo2 Vec 的公开叉积接口。"
     },
     {
@@ -1894,13 +1839,8 @@
       "reason": "经典 Delaunay 算法的实现命名空间，隔离角度/空圆辅助函数及 Point 类型别名。"
     },
     {
-      "id": "src/extra/Geometry/DelaunayTriangulation/code.hpp:R04:cross",
-      "fingerprint": "8fad1c5cafef85a844b90bd4c31f0ff752dab2335f8cdc1dd28200f5099abaa5",
-      "reason": "调用 core Geo2 Vec 的公开叉积接口。"
-    },
-    {
       "id": "src/extra/Geometry/DelaunayTriangulation/code.hpp:R04:vertex",
-      "fingerprint": "5f446aba0895d103721a290be8e1254ef43cb53fa42a2dd7b01aec1ab9056af2",
+      "fingerprint": "8fe41b20dff7fda5d6b2de95eaaca09dcec704e5e527dbd58049b518acd58761",
       "reason": "原公开顶点半边索引，供读取关联边；指针借用内部稳定池。"
     },
     {
@@ -1940,7 +1880,7 @@
     },
     {
       "id": "src/extra/Math/BitwiseTransform/code.hpp:R09:is_integral_v",
-      "fingerprint": "550600076214b49e557e87ee91316dcc3c81379b23bcccc24acb2cb59f187efc",
+      "fingerprint": "8dceae120ced0f1c6c94a18fb1673af59a182e3aa2b33707996682255ed54876",
       "reason": "XOR 逆变换对整数逐项整除，域则只求一次长度的乘法逆元；二者归一化语义不同。"
     },
     {
@@ -1980,7 +1920,7 @@
     },
     {
       "id": "src/extra/DataStructures/SparseMatBIT/code.hpp:R04:first",
-      "fingerprint": "fb6e74f11796784e325cdcd2b92ac88db8026a19651eb1236765114631e17c59",
+      "fingerprint": "74359264708744ecea6177794ffc7a77916c25536f2d043dbd980a4225821ba5",
       "reason": "std::pair 的标准成员，存储预登记点的横坐标，不能缩写外部协议。"
     },
     {
@@ -1990,7 +1930,7 @@
     },
     {
       "id": "src/extra/DataStructures/SparseMatBIT/code.hpp:R04:prefixQuery",
-      "fingerprint": "c45c5caea92ec37e67b5dbf5631842548c2310bf340cb8bce708820c885c7d76",
+      "fingerprint": "6783784af50fef793aebfbb5efddb44cca4756708fd0657be440a9cacdbb12be",
       "reason": "公开二维严格前缀查询，名称区分矩形 rangeQuery。"
     },
     {
@@ -2000,12 +1940,12 @@
     },
     {
       "id": "src/extra/Graph/BipartiteMatching/code.hpp:R04:matchL",
-      "fingerprint": "5a603640a8639d016a4cb2189c602bcbe0a857c47baccaf817146510372dfef9",
+      "fingerprint": "743a48d1d47e735536adfe86b555b35dfa5ba67cd25eb85534df918ae46d7738",
       "reason": "公开左侧匹配点数组，L 明确下标所属分区。"
     },
     {
       "id": "src/extra/Graph/BipartiteMatching/code.hpp:R04:matchR",
-      "fingerprint": "85c2590212291d7b82ec867e301054096b10dc8c6a8fe90e513c249122862016",
+      "fingerprint": "1706120fad91c215564038ab4e0cedd21f41e31e547eac38d5949cd2b02ade60",
       "reason": "公开右侧匹配点数组，R 明确下标所属分区。"
     },
     {
@@ -2080,8 +2020,8 @@
     },
     {
       "id": "src/core/Utilities/DebugerHeadCopyToBitsStdC++/code.hpp:R09:is_same_v",
-      "fingerprint": "b17a44f5385448d2e6399bb0466fc370db0cd6d67e05f137b9cfe3567bac2abe",
-      "reason": "区分单字符、字符数组、C 字符串及普通数组，保留转义和有界字符数组访问；不能统一按指针打印。"
+      "fingerprint": "19b8d180329df4c4ba2ed4704acceae959841ea2bcbb6b20bbd276896bf757ab",
+      "reason": "编译期分派 char、signed/unsigned char、__int128、C 字符串及指针的输出格式，避免将字节整型当原始字符输出。"
     },
     {
       "id": "src/core/Utilities/DebugerHeadCopyToBitsStdC++/code.hpp:R09:is_array_v",
@@ -2174,13 +2114,8 @@
       "reason": "std::pair 的标准成员名称；分别访问既有二元结果或关联容器键值，不是内部自定义长名。"
     },
     {
-      "id": "src/extra/Sequence/PartialOrder3D/code.hpp:R06:packed",
-      "fingerprint": "0bdcb520d1cecad3465ca88afa345db8359c1f4f2c37f82eb0363aec60522d9f",
-      "reason": "此处为仅返回一次比较结果的短排序 lambda，没有多步执行或控制流；符合 R05/R06 的短纯返回例外。"
-    },
-    {
       "id": "src/extra/Sequence/PartialOrder3D/code.hpp:R04:modify",
-      "fingerprint": "ed59b9c37daea571a012a5f00ae79f37858f1207026575907ad71d36908815fb",
+      "fingerprint": "a035f68a8f4a37d67e94a9a2161b3d80c07213962a5877fb637279e8d8b91f1d",
       "reason": "调用本仓 Fenwick/二维 Fenwick 的既有公开 modify 接口；保持依赖契约。"
     },
     {
@@ -2244,11 +2179,6 @@
       "reason": "公开的离散对数入口，返回满足同余式的最小非负指数。"
     },
     {
-      "id": "src/extra/Math/DiscreteLog/code.hpp:R04:second",
-      "fingerprint": "a77cc973a6a5dc242ceb709c8810e0bc7118ea31b771a1de72aa4221f3eda71a",
-      "reason": "std::pair 的标准成员名称；分别访问既有二元结果或关联容器键值，不是内部自定义长名。"
-    },
-    {
       "id": "src/extra/Math/LagrangeInterpolation/code.hpp:R04:lagrangeInterpolation",
       "fingerprint": "3e852a5323b3195c5548850cbda9aa851e636a333b05a12d439a52d2ef898c71",
       "reason": "公开的连续采样点插值入口，保留经典算法名称。"
@@ -2270,12 +2200,12 @@
     },
     {
       "id": "src/extra/DynamicProgramming/SlopeTrick/code.hpp:R04:addLeft",
-      "fingerprint": "1c29dffda187a660142ccc191f5fa7dc1b1975414fdad05831577396c834c1fc",
+      "fingerprint": "22226e574a92c764150a0132e1f4e835b7e6544f9e663735d9fb6340ff38233b",
       "reason": "公开的三种 hinge/绝对值增量操作；左右名称对应 max(a-x,0) 与 max(x-a,0)。"
     },
     {
       "id": "src/extra/DynamicProgramming/SlopeTrick/code.hpp:R04:addRight",
-      "fingerprint": "0038b51a1b573d058bcbd110573c4055ccd82bc7e3dbf972176ddcbaeb619ed2",
+      "fingerprint": "84c5e139ce26e1cf7f04f16fe0907bfcf7bed3afbab9676e9b66d713d15c2b6f",
       "reason": "公开的三种 hinge/绝对值增量操作；左右名称对应 max(a-x,0) 与 max(x-a,0)。"
     },
     {
@@ -2305,7 +2235,7 @@
     },
     {
       "id": "src/extra/DataStructures/SegmentTreeBeats/code.hpp:R04:lowest",
-      "fingerprint": "cd3a2ecbbd2d5c893c693415dd0bd88233ca62da0f2f3f001984862a14f03ffe",
+      "fingerprint": "c6b5ba966d784a22b616118effbac8c0e51e5c46d086ee17a8aa1ff528223e54",
       "reason": "std::numeric_limits 的标准成员，表示不存在严格次大值的边界。"
     },
     {
@@ -2369,19 +2299,9 @@
       "reason": "公开的极大周期子串枚举入口，直接使用经典算法名称。"
     },
     {
-      "id": "src/extra/String/RunEnumeration/code.hpp:R04:second",
-      "fingerprint": "e6948fd4ecb071ce83410722611834973cc147bd99ebc864076fd1cf2ceaebb8",
-      "reason": "std::pair 的标准成员名称；分别访问既有二元结果或关联容器键值，不是内部自定义长名。"
-    },
-    {
       "id": "src/extra/String/RunEnumeration/code.hpp:R04:zFunction",
-      "fingerprint": "edd02bbdc022017a076a1e3d5d3b185e11c81b3cf362932f411c9938bd98f53c",
+      "fingerprint": "dba190837a70508389ec1d104ef8f04697f439698e7f1798f89973843339a1e3",
       "reason": "调用 core ZFunction 的既有公开函数，复用前缀匹配内核。"
-    },
-    {
-      "id": "src/extra/String/RunEnumeration/code.hpp:R04:xffffffffULL",
-      "fingerprint": "edf368bbde7db4a009e7076d0011db0095e046d9b8f99e207f3257eae502860c",
-      "reason": "扫描器拆出的十六进制数值字面量；这是精确区间键的低 32 位掩码，不是变量名。"
     },
     {
       "id": "src/extra/Tree/LinkCutTree/code.hpp:R04:connected",
@@ -2410,7 +2330,7 @@
     },
     {
       "id": "src/extra/Graph/BellmanFord/code.hpp:R04:state",
-      "fingerprint": "986ea1e679425e3e4a743d128537ec4c7d1fcb93116591d70d9ce570ba1dce01",
+      "fingerprint": "f4524a8fbbec596f71014c9a42e7a4c5f53e047989827f0e88d40427c09e5f3e",
       "reason": "公开结果分别返回三态可达性和按行走顺序排列的负环原边 ID；避免把无穷状态混入普通距离哨兵。"
     },
     {
@@ -2440,7 +2360,7 @@
     },
     {
       "id": "src/extra/Graph/DirectedMST/code.hpp:R04:edges",
-      "fingerprint": "42300076078f19b4ddd464d544042cd7084cdf62baad0aa24f5d515947d47f53",
+      "fingerprint": "a3842cc2157b21eef3eca3ebf27f0dc0f8093a5487b2a43a8e9e02d27169b191",
       "reason": "公开结果中的原边 ID 列表，按非根终点编号输出，用于恢复树形图。"
     },
     {
@@ -2475,7 +2395,7 @@
     },
     {
       "id": "src/extra/Geometry/MinimumEnclosingCircle/code.hpp:R04:dist2",
-      "fingerprint": "ae87b738e2d4abe805ca8a5592ca39eb52f2af429745091a4b3af9e5e0078235",
+      "fingerprint": "41393b3c5426464ff81c575caa44cb9bb2fdac2a89c73fe0c86ecb33645bc1a1",
       "reason": "core Geo2 的既有向量/点公开协议，用于距离平方、叉积和垂直向量，不重复几何类型实现。"
     },
     {
@@ -2485,7 +2405,7 @@
     },
     {
       "id": "src/extra/Geometry/MinimumEnclosingCircle/code.hpp:R04:rot90",
-      "fingerprint": "aec5144cb3e4f20c7de1392309890eb3a16a486d8caa40039cb0a53bcaef7711",
+      "fingerprint": "2a6ad274d0901d4dbf5753d1257c1342f97edeede9acec7b26f808da7f7b9c12",
       "reason": "core Geo2 的既有向量/点公开协议，用于距离平方、叉积和垂直向量，不重复几何类型实现。"
     },
     {
@@ -2495,7 +2415,7 @@
     },
     {
       "id": "src/core/Graph/Trees/Tree/code.hpp:R04:endOf",
-      "fingerprint": "32545bd0527752541133ada8b9e8721c3ff9e47965e2063a59391071ed10e01b",
+      "fingerprint": "4f9a0ebab515b14972153cb9b4a0e60ac360ff760533f778cd28275e05662bc7",
       "reason": "用户指定的通用边端点访问接口，支持 int/pair 与自定义边 ADL；不能按内部短名改写。"
     },
     {
@@ -2512,6 +2432,151 @@
       "id": "src/core/Graph/Trees/Tree/code.hpp:R04:wtDist",
       "fingerprint": "5be80987384de7e5beff5ff797a2143bcf27b0cd1178c3e2579e5c1aa8bd29e9",
       "reason": "用户明确指定的公开加权距离能力名，与原 dist 的边数语义区分。"
+    },
+    {
+      "id": "src/core/DataStructures/Map/TreeMap/code.hpp:R09:is_trivially_destructible_v",
+      "fingerprint": "caa6acd5c5d917261245c0fcd2c89311097953cccdf3b357fc4fe0e87473cbbc",
+      "reason": "仅在 Key 非平凡析构时于 drop/clear 立即重置键槽，释放资源且对平凡键零开销。"
+    },
+    {
+      "id": "src/core/Graph/Dijkstra/code.hpp:R07:&&",
+      "fingerprint": "48a563963069d36168a9bf8d89e0ef5644a1ebb37f52b21626d9529fbdbdf656",
+      "reason": "右值引用语法：删除右值图构造重载，防止成员 const& adj 绑定临时对象产生悬垂引用。"
+    },
+    {
+      "id": "src/core/Graph/Flow/CostFlow/code.hpp:R09:is_same_v",
+      "fingerprint": "2386ca5ef5e83f63d8ab392aad78af9dcb3af995b49be068b6b687c86d6a6709",
+      "reason": "显式排除 Cap=bool，避免布尔型满足 is_integral_v 绕过容量约束。"
+    },
+    {
+      "id": "src/core/String/SuffixArray/code.hpp:R09:is_same_v",
+      "fingerprint": "04272a72840095e6914774b01986de5875c8e33f9287c3125f85ebf05062151e",
+      "reason": "区分 char/unsigned char 字节序与 signed char 有符号序，避免负值 int8_t 按无符号误排。"
+    },
+    {
+      "id": "src/extra/Geometry/DelaunayTriangulation/code.hpp:R04:epsilon",
+      "fingerprint": "edd02aa6a0a426c784c6e4b9b74c6c5c4b7dc4d98c775f16090db4d3b4ec5669",
+      "reason": "std::numeric_limits<ld>::epsilon() 标准库协议名，用于行列式空圆判定防共圆死循环。"
+    },
+    {
+      "id": "src/extra/Geometry/Geo3/code.hpp:R04:epsilon",
+      "fingerprint": "2da9ee8373f50b52f59878b9a2adad90444f2f6af2534a32af8f4182b2a1e1f2",
+      "reason": "std::numeric_limits<T>::epsilon() 标准库协议名，用于原生浮点共线/共面/平行相对容差。"
+    },
+    {
+      "id": "src/extra/Geometry/Geo3/code.hpp:R09:is_floating_point_v",
+      "fingerprint": "1d878197bea4861e6c3d5b5f0d153e85e0ccb2e0b6684c94a66826065d9767e7",
+      "reason": "仅对原生浮点类型启用相对零容差，保持整型精确比较与 Float 自定义容差语义不变。"
+    },
+    {
+      "id": "src/extra/Math/GaussianElimination/code.hpp:R04:epsilon",
+      "fingerprint": "0203e1c195a9bf71a2ef5748722809e863e5c4725d55628578fc503ed2e5d91c",
+      "reason": "std::numeric_limits<R>::epsilon() 标准库协议名，用于浮点/复数相对零容差。"
+    },
+    {
+      "id": "src/core/Math/Combinatorics/code.hpp:R09:void_t",
+      "fingerprint": "04616ee40528aa54c5561ea0d0a4b7de082a4c2fedb1fa927d222643fc2a61b2",
+      "reason": "SFINAE 检测 T::getMod() 是否为编译期常量（static mod），静态模数路径跳过每次访问的 sync() 模数同步检查。"
+    },
+    {
+      "id": "src/core/Graph/Flow/CostFlow/code.hpp:R09:conditional_t",
+      "fingerprint": "f9a96baa0b83f42b31934e0d33b8dd44bdf609b0c3d114375ed8722c35912a86",
+      "reason": "按 Fee 位宽选择 64 位（sizeof(Fee)<=4）或 128 位势能/最短路类型，在保证不溢出的前提下避开 32 位费用的 128 位运算开销。"
+    },
+    {
+      "id": "src/core/Geometry/Geo2/PointVec.hpp:R09:is_same_v",
+      "fingerprint": "752c36ccd266e3b29afe6a010b874ff81982b7bcd7154bb9f5b065ac72d01e1b",
+      "reason": "非 FMA 架构下识别 double / FloatPointNumber<double> 启用内联 Dekker 53 位精确拆分，避开慢速软实现 libm::fma。"
+    },
+    {
+      "id": "src/extra/Geometry/DelaunayTriangulation/code.hpp:R04:x243f6a8885a308d3ULL",
+      "fingerprint": "44a7cf8ac38732560d90123247a655961a0d88d0b880170381e569bd90c502da",
+      "reason": "BRIO 随机分轮洗牌使用的标准固定十六进制种子常量（pi 小数位）。"
+    },
+    {
+      "id": "src/extra/Geometry/DelaunayTriangulation/code.hpp:R04:x9e3779b97f4a7c15ULL",
+      "fingerprint": "2b82907c16c1ff9bd4c97e3b0682c7499dfca38cf189f88d39e7a9a60cefd17a",
+      "reason": "SplitMix64 标准黄金比例增量常量，用于 BRIO 确定性洗牌。"
+    },
+    {
+      "id": "src/extra/Geometry/DelaunayTriangulation/code.hpp:R04:xbf58476d1ce4e5b9ULL",
+      "fingerprint": "f39255e0da36273b7eea8f4b9b3d29adf421282ec28263672b92bd5e2390268e",
+      "reason": "SplitMix64 标准第一轮混合乘子常量。"
+    },
+    {
+      "id": "src/extra/Geometry/DelaunayTriangulation/code.hpp:R04:x94d049bb133111ebULL",
+      "fingerprint": "60192876b29954a5cd4132c9e352757cb23b5cc261c2b91d451107bb68b780fa",
+      "reason": "SplitMix64 标准第二轮混合乘子常量。"
+    },
+    {
+      "id": "src/extra/Math/BitwiseTransform/code.hpp:R09:is_unsigned_v",
+      "fingerprint": "d9acd9c173d3a6c9eb2dbf26dc89c47aa494baf4b10d15577282ebd51335a3da",
+      "reason": "无符号整型在 2 的幂长度 XOR 逆变换中右移与整除精确等价，用位移替代硬件除法。"
+    },
+    {
+      "id": "src/extra/Graph/LowerBoundFlow/code.hpp:R04:minFlow",
+      "fingerprint": "31e4510583857ebd47c821e6174fede48daf3af34adfcb7c4e0e4d0eb296dd5c",
+      "reason": "有源汇上下界最小流公开方法名，表达算法语义并便于竞赛调用。"
+    },
+    {
+      "id": "src/extra/Math/ModSqrt/code.hpp:R04:x9e3779b97f4a7c15ULL",
+      "fingerprint": "8b8008a35e4120ec61479ba4042e2a23808e2a60e793b19496398f48797cf50b",
+      "reason": "Cipolla 寻找二次非剩余使用的确定性 64 位 LCG 初始混合常量。"
+    },
+    {
+      "id": "src/extra/DynamicProgramming/SlopeTrick/code.hpp:R04:merge",
+      "fingerprint": "c21b8e4de18d410a21fa82a7dcaa038b8ea43d79a0d1e6c2d439de3806e3ed10",
+      "reason": "启发式合并两棵 SlopeTrick 凸包的公开方法名，表达树形 DP 合并语义。"
+    },
+    {
+      "id": "src/extra/Graph/DirectedMST/code.hpp:R09:conditional_t",
+      "fingerprint": "9475b27bc1c00df2d6d5c70bdf6d1fef1758002d7bb134ae7bd45174ec9d8d00",
+      "reason": "sizeof(T)<=4 时左偏树约化边权用 64 位 long long（24B 节点），64 位权重时用 __int128_t 防止累加溢出。"
+    },
+    {
+      "id": "src/extra/Geometry/MinimumEnclosingCircle/code.hpp:R04:x9e3779b97f4a7c15ULL",
+      "fingerprint": "e40897e1947e3424ca3cbefd84e92c35955cf985c55db431177573279bccc1c9",
+      "reason": "SplitMix64 标准黄金比例增量常量，用于 Welzl 随机洗牌。"
+    },
+    {
+      "id": "src/extra/Geometry/MinimumEnclosingCircle/code.hpp:R04:xbf58476d1ce4e5b9ULL",
+      "fingerprint": "f39255e0da36273b7eea8f4b9b3d29adf421282ec28263672b92bd5e2390268e",
+      "reason": "SplitMix64 标准第一轮混合乘子常量。"
+    },
+    {
+      "id": "src/extra/Geometry/MinimumEnclosingCircle/code.hpp:R04:x94d049bb133111ebULL",
+      "fingerprint": "60192876b29954a5cd4132c9e352757cb23b5cc261c2b91d451107bb68b780fa",
+      "reason": "SplitMix64 标准第二轮混合乘子常量。"
+    },
+    {
+      "id": "src/core/DataStructures/Map/HashMap/code.hpp:R04:noinline",
+      "fingerprint": "6c2fd8ce8217eee8199e79de1b770dd6a7ee525dbe2be2b1472e9533ef0e2016",
+      "reason": "[[gnu::noinline]] 为编译器属性，用于将移走后冷路径 wake() 移出热路径 insert()，避免指令膨胀导致性能回退。"
+    },
+    {
+      "id": "src/core/DataStructures/Map/HashMap/code.hpp:R04:steady_clock",
+      "fingerprint": "1faf220b4688b1985d19b86b8a392f9e4761808d984b6ffe13946ec1f5fec558",
+      "reason": "std::chrono::steady_clock 为 C++ 标准库单调时钟类型，用于初始化抗碰撞运行期随机盐。"
+    },
+    {
+      "id": "src/core/DataStructures/Map/HashMap/code.hpp:R04:time_since_epoch",
+      "fingerprint": "1faf220b4688b1985d19b86b8a392f9e4761808d984b6ffe13946ec1f5fec558",
+      "reason": "std::chrono::time_point::time_since_epoch 为 C++ 标准库接口，用于获取抗碰撞时钟熵。"
+    },
+    {
+      "id": "src/core/DataStructures/Map/HashMap/code.hpp:R04:x94d049bb133111ebULL",
+      "fingerprint": "35e86364a5de35cb983b39ce32e025cce5a1be2952e9bce52dfc03aedb21f5c6",
+      "reason": "SplitMix64 标准 64 位乘法混合常量（十六进制字面量后缀被正则识别为标识符）。"
+    },
+    {
+      "id": "src/core/DataStructures/Map/HashMap/code.hpp:R04:x9e3779b97f4a7c15ULL",
+      "fingerprint": "b149c69ae0f059b1c30f28948cce4c801086641937a86510d04284ca17adee2e",
+      "reason": "64 位黄金分割奇数常量，用于将栈地址熵混入运行期随机哈希种子（十六进制字面量）。"
+    },
+    {
+      "id": "src/core/DataStructures/Map/HashMap/code.hpp:R04:xbf58476d1ce4e5b9ULL",
+      "fingerprint": "aac8d305cee9b9df8ae3c6b62431f65e61926adedc1be06f690abdfe8b5502d0",
+      "reason": "SplitMix64 标准 64 位乘法混合常量（十六进制字面量后缀被正则识别为标识符）。"
     }
   ]
 }

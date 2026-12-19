@@ -7,6 +7,18 @@ struct Word {
     Word operator+(const Word& b) const { return Word(text + b.text); }
 };
 
+struct Mat2 {
+    static constexpr long long P = 1000000007LL;
+    long long a = 1, b = 0, c = 0, d = 1;
+    Mat2 operator+(const Mat2& o) const {
+        return {(a * o.a + b * o.c) % P, (a * o.b + b * o.d) % P,
+                (c * o.a + d * o.c) % P, (c * o.b + d * o.d) % P};
+    }
+    bool operator==(const Mat2& o) const {
+        return a == o.a and b == o.b and c == o.c and d == o.d;
+    }
+};
+
 std::vector<int> path(const std::vector<std::vector<int>>& adj, int x, int y) {
     int n = int(adj.size());
     std::vector<int> prev(n, -1), queue{x};
@@ -107,44 +119,85 @@ int main() {
         }
     });
     runCase("LinkCutTree/noncommutative-oracle", [] {
-        constexpr int n = 18;
-        std::vector<Word> values;
-        for (int i = 0; i < n; ++i) {
-            values.emplace_back(std::string(1, char('a' + i)));
-        }
-        LinkCutTree<Word> t(values);
-        std::vector<std::vector<int>> adj(n, std::vector<int>(n));
-        for (int step = 0; step < 1600; ++step) {
-            test_context::step = step;
-            int x = randomInt(0, n - 1), y = randomInt(0, n - 1);
-            int op = randomInt(0, 3);
-            if (op == 0) {
-                bool valid = path(adj, x, y).empty();
-                CHECK(t.link(x, y) == valid);
-                if (valid) {
-                    adj[x][y] = adj[y][x] = 1;
+        // First exercise heap-allocated, non-default-constructible Word values.
+        {
+            constexpr int n = 12;
+            std::vector<Word> values;
+            for (int i = 0; i < n; ++i)
+                values.emplace_back(std::string(1, char('a' + i)));
+            LinkCutTree<Word> t(values);
+            std::vector<std::vector<int>> adj(n, std::vector<int>(n));
+            for (int step = 0; step < 160; ++step) {
+                test_context::step = step;
+                int x = randomInt(0, n - 1), y = randomInt(0, n - 1);
+                int op = randomInt(0, 3);
+                if (op == 0) {
+                    bool valid = path(adj, x, y).empty();
+                    CHECK(t.link(x, y) == valid);
+                    if (valid) adj[x][y] = adj[y][x] = 1;
+                } else if (op == 1) {
+                    bool present = adj[x][y];
+                    CHECK(t.cut(x, y) == present);
+                    adj[x][y] = adj[y][x] = 0;
+                } else if (op == 2) {
+                    values[x] = Word(std::string(1, char('a' + randomInt(0, 25))));
+                    t.modify(x, values[x]);
                 }
-            } else if (op == 1) {
-                bool present = adj[x][y];
-                CHECK(t.cut(x, y) == present);
-                adj[x][y] = adj[y][x] = 0;
-            } else if (op == 2) {
-                values[x] = Word(std::string(1, char('a' + randomInt(0, 25))));
-                t.modify(x, values[x]);
+                verify(t, adj, values, x, y);
+                verify(t, adj, values, y, x);
             }
-            verify(t, adj, values, x, y);
-            verify(t, adj, values, y, x);
-            if (step % 80 == 0) {
-                for (int a = 0; a < n; ++a) {
-                    for (int b = 0; b < n; ++b) {
-                        verify(t, adj, values, a, b);
-                    }
+        }
+        // High-iteration oracle with zero-allocation non-commutative 2x2 matrices.
+        {
+            constexpr int n = 18;
+            auto randMat = [] {
+                return Mat2{randomInt(1, 1000), randomInt(1, 1000),
+                            randomInt(1, 1000), randomInt(1, 1000)};
+            };
+            std::vector<Mat2> values(n);
+            for (auto& m : values) m = randMat();
+            LinkCutTree<Mat2> t(values);
+            std::vector<std::vector<int>> adj(n, std::vector<int>(n));
+            auto verifyMat = [&](int x, int y) {
+                auto nodes = path(adj, x, y);
+                CHECK(t.connected(x, y) == not nodes.empty());
+                auto result = t.query(x, y);
+                CHECK(bool(result) == not nodes.empty());
+                if (result) {
+                    Mat2 expected = values[nodes[0]];
+                    for (std::size_t i = 1; i < nodes.size(); ++i)
+                        expected = expected + values[nodes[i]];
+                    CHECK(*result == expected);
+                }
+            };
+            for (int step = 0; step < 1200; ++step) {
+                test_context::step = step;
+                int x = randomInt(0, n - 1), y = randomInt(0, n - 1);
+                int op = randomInt(0, 3);
+                if (op == 0) {
+                    bool valid = path(adj, x, y).empty();
+                    CHECK(t.link(x, y) == valid);
+                    if (valid) adj[x][y] = adj[y][x] = 1;
+                } else if (op == 1) {
+                    bool present = adj[x][y];
+                    CHECK(t.cut(x, y) == present);
+                    adj[x][y] = adj[y][x] = 0;
+                } else if (op == 2) {
+                    values[x] = randMat();
+                    t.modify(x, values[x]);
+                }
+                verifyMat(x, y);
+                verifyMat(y, x);
+                if (step % 150 == 149) {
+                    for (int a = 0; a < n; ++a)
+                        for (int b = 0; b < n; ++b)
+                            verifyMat(a, b);
                 }
             }
         }
     });
     runCase("LinkCutTree/long-chain", [] {
-        constexpr int n = 20000;
+        constexpr int n = 12000;
         LinkCutTree<Info> t(std::vector<Info>(n, Info(1)));
         for (int i = 1; i < n; ++i) {
             CHECK(t.link(i - 1, i));

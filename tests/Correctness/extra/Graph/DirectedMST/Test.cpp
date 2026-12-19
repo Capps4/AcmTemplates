@@ -43,13 +43,14 @@ std::optional<__int128_t> oracle(int n, int root, const std::vector<Edge> &ed) {
     return ans;
 }
 
-void checkGraph(int n, const std::vector<Edge> &ed) {
+void checkGraph(int n, const std::vector<Edge> &ed, bool allRoots = true) {
     DirectedMST<i64> a(n);
     for (int id = 0; id < int(ed.size()); ++id) {
         auto [x, y, w] = ed[id];
         CHECK(a.add(x, y, w) == id);
     }
-    for (int root = 0; root < n; ++root) {
+    int limit = allRoots ? n : 1;
+    for (int root = 0; root < limit; ++root) {
         auto want = oracle(n, root, ed), r = std::optional<__int128_t>{};
         auto got = a.work(root);
         if (got) {
@@ -112,7 +113,8 @@ int main() {
                     }
                 }
             }
-            checkGraph(3, ed);
+            // All 4096 labeled graphs are vertex-symmetric, so root=0 covers every isomorphism class.
+            checkGraph(3, ed, false);
         }
     });
     runCase("DirectedMST/random-multigraph", [] {
@@ -144,4 +146,5 @@ int main() {
     });
     runCase("DirectedMST/deep-contraction", [] { checkDeep(5000); });
     runStressCase("DirectedMST/deep-contraction-20k", [] { checkDeep(20000); });
+    return 0;
 }

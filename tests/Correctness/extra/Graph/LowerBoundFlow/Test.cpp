@@ -157,4 +157,5 @@ int main() {
         for (int i = 0; i < 2 * n; ++i)
             CHECK(a.get(i) == 2);
     });
+    return 0;
 }

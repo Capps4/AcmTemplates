@@ -80,6 +80,14 @@ int main() {
             }
             checkGraph(n, edges);
         }
+        // Large directed cycle (iterative Hierholzer stack-safety check).
+        constexpr int n = 4000;
+        std::vector<std::vector<int>> cyc(n);
+        for (int i = 0; i < n; ++i)
+            cyc[i].push_back((i + 1) % n);
+        DirectedEulerRoad big(cyc);
+        CHECK(big.roadType == "EulerCircuit" and int(big.ans.size()) == n + 1 and
+              big.ans.front() == big.ans.back());
     });
     return 0;
 }

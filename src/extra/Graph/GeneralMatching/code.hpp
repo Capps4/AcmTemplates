@@ -2,66 +2,69 @@
 #include "../../../../Headers/Headers.hpp"
 
 class GeneralMatching {
-    int n;
+    int n, tim = 0;
     std::vector<std::vector<int>> g;
-    std::vector<int> pre{}, base{}, q{};
-    std::vector<char> use{}, mark{}, vis{};
+    std::vector<int> pre{}, base{}, q{}, vis{}, bls{};
+    std::vector<char> typ{};
+
+    int find(int x) {
+        while (base[x] != x) {
+            base[x] = base[base[x]];
+            x = base[x];
+        }
+        return x;
+    }
 
     int lca(int x, int y) {
-        vis.assign(n, false);
+        ++tim;
         for (;;) {
-            x = base[x];
-            vis[x] = true;
-            if (mate[x] == -1) {
-                break;
+            if (x != -1) {
+                x = find(x);
+                if (vis[x] == tim)
+                    return x;
+                vis[x] = tim;
+                x = mate[x] == -1 ? -1 : pre[mate[x]];
             }
-            x = pre[mate[x]];
+            std::swap(x, y);
         }
-        while (!vis[base[y]]) {
-            y = pre[mate[base[y]]];
-        }
-        return base[y];
     }
 
     void walk(int x, int b, int y) {
-        while (base[x] != b) {
-            mark[base[x]] = true;
-            mark[base[mate[x]]] = true;
+        while (find(x) != b) {
+            bls.push_back(find(x));
             pre[x] = y;
             y = mate[x];
+            if (typ[y] == 2) {
+                typ[y] = 1;
+                q.push_back(y);
+            }
+            bls.push_back(find(y));
             x = pre[y];
         }
     }
 
     bool aug(int s) {
         pre.assign(n, -1);
+        typ.assign(n, 0);
         base.resize(n);
         std::iota(base.begin(), base.end(), 0);
-        use.assign(n, false);
         q.assign(1, s);
-        use[s] = true;
+        typ[s] = 1;
         for (int i = 0; i < int(q.size()); ++i) {
             int x = q[i];
             for (int y : g[x]) {
-                if (base[x] == base[y] or mate[x] == y) {
+                if (find(x) == find(y) or typ[y] == 2)
                     continue;
-                }
-                if (y == s or (mate[y] != -1 and pre[mate[y]] != -1)) {
+                if (typ[y] == 1) {
                     int b = lca(x, y);
-                    mark.assign(n, false);
+                    bls.clear();
                     walk(x, b, y);
                     walk(y, b, x);
-                    for (int z = 0; z < n; ++z) {
-                        if (mark[base[z]]) {
-                            base[z] = b;
-                            if (!use[z]) {
-                                use[z] = true;
-                                q.push_back(z);
-                            }
-                        }
-                    }
-                } else if (pre[y] == -1) {
+                    for (int u : bls)
+                        base[find(u)] = b;
+                } else {
                     pre[y] = x;
+                    typ[y] = 2;
                     if (mate[y] == -1) {
                         while (y != -1) {
                             int z = pre[y], t = mate[z];
@@ -72,7 +75,7 @@ class GeneralMatching {
                         return true;
                     }
                     int z = mate[y];
-                    use[z] = true;
+                    typ[z] = 1;
                     q.push_back(z);
                 }
             }
@@ -83,7 +86,7 @@ class GeneralMatching {
 public:
     std::vector<int> mate;
 
-    explicit GeneralMatching(int n) : n(n), g(n), mate(n, -1) {
+    explicit GeneralMatching(int n) : n(n), g(std::max(0, n)), mate(std::max(0, n), -1) {
         assert(n >= 0);
     }
 
@@ -96,11 +99,26 @@ public:
     }
 
     int work() {
+        vis.assign(n, 0);
+        tim = 0;
+        q.reserve(n);
+        bls.reserve(n);
         int cnt = (n - int(std::count(mate.begin(), mate.end(), -1))) / 2;
         for (int x = 0; x < n; ++x) {
-            if (mate[x] == -1 and aug(x)) {
-                ++cnt;
+            if (mate[x] != -1)
+                continue;
+            for (int y : g[x]) {
+                if (mate[y] == -1) {
+                    mate[x] = y;
+                    mate[y] = x;
+                    ++cnt;
+                    break;
+                }
             }
+        }
+        for (int x = 0; x < n; ++x) {
+            if (mate[x] == -1 and aug(x))
+                ++cnt;
         }
         return cnt;
     }

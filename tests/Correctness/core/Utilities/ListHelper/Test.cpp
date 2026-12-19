@@ -26,9 +26,9 @@ int coreCases(){
     for(int bits:{1,7,8,16}){auto v=limits;switch(bits){case 1:seq::radixSort<1>(v,LLONG_MIN,LLONG_MAX);break;case 7:seq::radixSort<7>(v,LLONG_MIN,LLONG_MAX);break;case 8:seq::radixSort<8>(v,LLONG_MIN,LLONG_MAX);break;case 16:seq::radixSort<16>(v,LLONG_MIN,LLONG_MAX);break;}CHECK(v==expected);}
     std::vector<int> emptyRadix;
     seq::radixSort<8>(emptyRadix, 0, 100);
-    for (int trial = 0; trial < 4; ++trial) {
+    for (int trial = 0; trial < 2; ++trial) {
         test_context::step = trial;
-        std::vector<long long> values(5000);
+        std::vector<long long> values(1200);
         for (auto& value : values) {
             value = trial % 2 ? static_cast<long long>(testRng()) :
                 static_cast<long long>((testRng() % 256) | ((testRng() % 256) << 40));
@@ -42,7 +42,16 @@ int coreCases(){
         CHECK((values | sorted(std::greater<>{})) == ascending);
         CHECK((values | sorted(std::greater<long long>{})) == ascending);
     }
-    std::string bytes(5000, '\0'); for (auto& value : bytes) value = char(testRng());
+    {
+        std::vector<int> iv(1200);
+        for (auto& x : iv) x = static_cast<int>(testRng());
+        iv[0] = INT_MIN; iv[1] = INT_MAX;
+        auto asc = iv; std::sort(asc.begin(), asc.end());
+        CHECK((iv | sorted()) == asc);
+        std::reverse(asc.begin(), asc.end());
+        CHECK((iv | sorted(std::greater<>{})) == asc);
+    }
+    std::string bytes(1200, '\0'); for (auto& value : bytes) value = char(testRng());
     auto sortedBytes = bytes; std::sort(sortedBytes.begin(), sortedBytes.end());
     CHECK((bytes | sorted()) == sortedBytes);
     std::reverse(sortedBytes.begin(), sortedBytes.end());

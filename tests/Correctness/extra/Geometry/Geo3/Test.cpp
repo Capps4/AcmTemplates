@@ -94,6 +94,12 @@ void lines() {
     CHECK(one.dist({1, 2, 4}) == Float(1));
     Seg<int> zero;
     CHECK(zero.loc(Point<int>::O) == "ON");
+    Line<double> slant({0, 0, 0}, {1, 3, 7});
+    auto ft = slant.foot({2, 5, 11});
+    CHECK(slant.loc(ft) == "ON");
+    Plane<int> bigPlane({-1000000000, 0, 0}, {1000000000, 0, 0}, {0, 1000000000, 0});
+    CHECK(bigPlane.eval({0, 0, 5}) == __int128_t(2000000000) * 1000000000 * 5);
+    CHECK(close(bigPlane.dist({0, 0, 5}).val(), 5.0));
 }
 
 void planes() {

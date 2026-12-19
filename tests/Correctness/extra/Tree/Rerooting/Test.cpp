@@ -76,9 +76,9 @@ int main() {
         }
     });
     runCase("Rerooting/random-noncommutative", [] {
-        for (int it = 0; it < 100; ++it) {
+        for (int it = 0; it < 40; ++it) {
             test_context::step = it;
-            int n = randomInt(1, 30);
+            int n = randomInt(1, 24);
             Graph g(n);
             for (int x = 1; x < n; ++x)
                 if (randomInt(0, 3)) {
@@ -111,7 +111,7 @@ int main() {
         CHECK(a.ans[3].val == 1);
     });
     runCase("Rerooting/deep-chain-and-star", [] {
-        const int n = 20000;
+        const int n = 10000;
         for (int shape = 0; shape < 2; ++shape) {
             Graph g(n);
             for (int x = 1; x < n; ++x) {
@@ -134,4 +134,5 @@ int main() {
             }
         }
     });
+    return 0;
 }

@@ -5,16 +5,24 @@
 // Requires a prime modulus and factorial indices smaller than the modulus.
 template <class T>
 class Comb {
+    template <class U, class = void>
+    struct FixedMod : std::false_type {};
+    template <class U>
+    struct FixedMod<U, std::void_t<std::integral_constant<decltype(U::getMod()), U::getMod()>>>
+        : std::true_type {};
+
     int n = 0;
     std::vector<T> _jc{T(1)}, _ijc{T(1)};
     decltype(T::getMod()) mod = T::getMod();
 
     void sync() {
-        if (mod != T::getMod()) {
-            mod = T::getMod();
-            n = 0;
-            _jc.assign(1, T(1));
-            _ijc.assign(1, T(1));
+        if constexpr (!FixedMod<T>::value) {
+            if (mod != T::getMod()) {
+                mod = T::getMod();
+                n = 0;
+                _jc.assign(1, T(1));
+                _ijc.assign(1, T(1));
+            }
         }
     }
 
@@ -44,11 +52,16 @@ public:
             return;
         _jc.resize(m + 1);
         _ijc.resize(m + 1);
-        for (int i = n; i < m; ++i)
-            _jc[i + 1] = _jc[i] * (i + 1);
+        T cur(n);
+        for (int i = n; i < m; ++i) {
+            cur += T(1);
+            _jc[i + 1] = _jc[i] * cur;
+        }
         _ijc[m] = _jc[m].inv();
-        for (int i = m; i > n; --i)
-            _ijc[i - 1] = _ijc[i] * i;
+        for (int i = m; i > n; --i) {
+            _ijc[i - 1] = _ijc[i] * cur;
+            cur -= T(1);
+        }
         n = m;
     }
 

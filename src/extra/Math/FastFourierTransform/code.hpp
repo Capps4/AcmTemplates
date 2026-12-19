@@ -6,44 +6,50 @@ namespace _fft {
 template <class T, template <class> class Complex>
 class Polynomial : public std::vector<T> {
     static_assert(std::is_floating_point_v<T>);
-    using Comp = Complex<T>;
-    inline static std::vector<Comp> w;
-    inline static std::vector<int> rev;
+    struct Cpx {
+        T r = 0, i = 0;
+        Cpx operator+(Cpx b) const { return {r + b.r, i + b.i}; }
+        Cpx operator-(Cpx b) const { return {r - b.r, i - b.i}; }
+        Cpx operator*(Cpx b) const { return {r * b.r - i * b.i, r * b.i + i * b.r}; }
+    };
+    inline static std::vector<Cpx> w{Cpx{}, Cpx{1, 0}};
 
     static void init(int n) {
-        if (int(rev.size()) == n)
+        int cur = int(w.size());
+        if (cur >= n)
             return;
-        int lg = 0;
-        while ((1 << lg) < n)
-            ++lg;
-        rev.assign(n, 0);
-        for (int i = 1; i < n; ++i)
-            rev[i] = (rev[i >> 1] >> 1) | ((i & 1) << (lg - 1));
-        w.resize(n / 2);
-        const T tau = 2 * std::acos(T(-1));
-        for (int i = 0; i < n / 2; ++i) {
-            T ang = tau * i / n;
-            w[i] = Comp(std::cos(ang), std::sin(ang));
+        w.resize(n);
+        const T pi = std::acos(T(-1));
+        for (int len = cur; len < n; len *= 2) {
+            T ang = pi / len;
+            for (int j = 0; j < len; ++j)
+                w[len + j] = {std::cos(ang * j), std::sin(ang * j)};
         }
     }
 
-    template <bool Inverse>
-    static void fft(std::vector<Comp> &a) {
+    static void dif(std::vector<Cpx> &a) {
         int n = int(a.size());
         init(n);
-        for (int i = 0; i < n; ++i)
-            if (i < rev[i])
-                std::swap(a[i], a[rev[i]]);
-        for (int mid = 1; mid < n; mid *= 2) {
-            int d = n / (2 * mid);
-            for (int s = 0; s < n; s += 2 * mid) {
-                for (int k = 0; k < mid; ++k) {
-                    Comp v = w[d * k];
-                    if constexpr (Inverse)
-                        v = Comp(v.real(), -v.imag());
-                    Comp x = a[s + k], y = v * a[s + mid + k];
-                    a[s + k] = x + y;
-                    a[s + mid + k] = x - y;
+        for (int len = n >> 1; len >= 1; len >>= 1) {
+            for (int s = 0; s < n; s += len << 1) {
+                for (int j = 0; j < len; ++j) {
+                    Cpx u = a[s + j], v = a[s + len + j];
+                    a[s + j] = u + v;
+                    a[s + len + j] = (u - v) * w[len + j];
+                }
+            }
+        }
+    }
+
+    static void dit(std::vector<Cpx> &a) {
+        int n = int(a.size());
+        for (int len = 1; len < n; len <<= 1) {
+            for (int s = 0; s < n; s += len << 1) {
+                for (int j = 0; j < len; ++j) {
+                    Cpx u = a[s + j], tw = w[len + j];
+                    Cpx v = a[s + len + j] * Cpx{tw.r, -tw.i};
+                    a[s + j] = u + v;
+                    a[s + len + j] = u - v;
                 }
             }
         }
@@ -57,27 +63,39 @@ public:
             return {};
         int cnt = int(a.size()) + int(b.size()) - 1;
         Polynomial res(cnt);
-        if (std::min(a.size(), b.size()) < 128) {
+        if (std::min(a.size(), b.size()) < 48) {
             for (int i = 0; i < int(a.size()); ++i)
                 for (int j = 0; j < int(b.size()); ++j)
                     res[i + j] += a[i] * b[j];
             return res;
         }
-        int size = 1;
-        while (size < cnt)
-            size *= 2;
-        std::vector<Comp> p(size), q(size);
+        int sz = 1;
+        while (sz < cnt)
+            sz <<= 1;
+        std::vector<Cpx> f(sz);
         for (int i = 0; i < int(a.size()); ++i)
-            p[i] = Comp(a[i], 0);
+            f[i].r = a[i];
         for (int i = 0; i < int(b.size()); ++i)
-            q[i] = Comp(b[i], 0);
-        fft<false>(p);
-        fft<false>(q);
-        for (int i = 0; i < size; ++i)
-            p[i] *= q[i];
-        fft<true>(p);
+            f[i].i = b[i];
+        dif(f);
+        T iv = T(1) / sz, qv = iv * T(0.25);
+        f[0] = {f[0].r * f[0].i * iv, 0};
+        if (sz >= 2)
+            f[1] = {f[1].r * f[1].i * iv, 0};
+        for (int len = 2; len < sz; len <<= 1) {
+            int hi = len + (len >> 1);
+            for (int k = len, p = 3 * len - 1 - k; k < hi; ++k, --p) {
+                Cpx u = f[k], v{f[p].r, -f[p].i};
+                T sr = u.r + v.r, si = u.i + v.i;
+                T dr = u.i - v.i, di = v.r - u.r;
+                Cpx c{(sr * dr - si * di) * qv, (sr * di + si * dr) * qv};
+                f[k] = c;
+                f[p] = {c.r, -c.i};
+            }
+        }
+        dit(f);
         for (int i = 0; i < cnt; ++i) {
-            res[i] = p[i].real() / size;
+            res[i] = f[i].r;
             // res[i] = std::round(res[i]); // 整数系数卷积时可启用。
         }
         return res;

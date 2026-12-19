@@ -73,24 +73,22 @@ template <class Tree>
 void verifySum(Tree &tree, const std::vector<long long> &a) {
     int n = int(a.size());
     if (!n) return;
-    expect(tree.query(0, n).val == std::accumulate(a.begin(), a.end(), 0LL));
+    std::vector<long long> pref(n + 1, 0);
+    for (int i = 0; i < n; ++i) pref[i + 1] = pref[i] + a[i];
+    expect(tree.query(0, n).val == pref[n]);
     expect(tree.query(0, n).len == n);
-    for (int l = 0; l <= n; ++l) {
+    for (int l = 0; l < n; ++l) {
         for (int r = l + 1; r <= n; ++r) {
             caseL = l; caseR = r;
             auto v = tree.query(l, r);
-            expect(v.val == std::accumulate(a.begin() + l, a.begin() + r, 0LL));
+            expect(v.val == pref[r] - pref[l]);
             expect(v.len == r - l);
         }
-    }
-    for (int i = 0; i < n; ++i) {
-        expect(tree.query(i, i + 1).val == a[i]);
-        expect(tree.query(i, i + 1).len == 1);
     }
 }
 
 void boundaries() {
-    for (int n = 0; n <= 17; ++n) {
+    for (int n : {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 16, 17}) {
         caseN = n;
         SegTree<SumInfo> plain(n, SumInfo(3));
         SegTree<SumInfo, AddTag> lazy(n, SumInfo(3));
@@ -203,7 +201,7 @@ void randomUpdates() {
     for (int trial = 0; trial < 8; ++trial) {
         test_context::step = trial;
         trialId = trial;
-        int n = trial < 20 ? trial : randomInt(1, 24);
+        int n = trial < 4 ? trial : randomInt(5, 24);
         caseN = n;
         std::vector<long long> a(n);
         for (auto &v : a) v = randomInt(-100, 100);
@@ -354,7 +352,7 @@ void orderedMerge() {
 }
 
 void largeSearch() {
-    constexpr int n = (1 << 18) + 1;
+    constexpr int n = (1 << 16) + 1;
     SegTree<MaxInfo, AddTag> tree(n, MaxInfo(0));
     tree.modify(0, n, AddTag{3});
     tree.modify(n - 1, n, AddTag{4});

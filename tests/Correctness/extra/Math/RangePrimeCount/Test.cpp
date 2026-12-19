@@ -29,6 +29,12 @@ int main() {
             }
         for (int n : {999999, 1000000, 1000001})
             CHECK(cntPrimeLessEqual(n) == 78498);
+        CHECK(cntPrimeLessEqual(10000000LL) == 664579);
+        CHECK(cntPrimeLessEqual(100000000LL) == 5761455);
+    });
+    runStressCase("RangePrimeCount/large-64bit", [] {
+        CHECK(cntPrimeLessEqual(1000000000LL) == 50847534);
+        CHECK(cntPrimeLessEqual(10000000000LL) == 455052511);
     });
     return 0;
 }

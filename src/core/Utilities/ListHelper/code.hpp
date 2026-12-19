@@ -52,9 +52,10 @@ auto sorted(Compare cmp = {}) {
             return result;
         }
         using T = typename decltype(result)::value_type;
+        constexpr bool def = std::is_same_v<Compare, std::less<>> or
+                             std::is_same_v<Compare, std::less<T>>;
         if constexpr (std::is_integral_v<T> and !std::is_same_v<T, bool> and
-                      std::is_same_v<decltype(result), std::vector<T>> and
-                      std::is_same_v<Compare, std::less<>>) {
+                      std::is_same_v<decltype(result), std::vector<T>> and def) {
             if (result.size() >= 256) {
                 auto [lo, hi] = std::minmax_element(result.begin(), result.end());
                 using U = std::make_unsigned_t<T>;
@@ -66,7 +67,7 @@ auto sorted(Compare cmp = {}) {
                 }
             }
         }
-        if constexpr (std::is_integral_v<T> and std::is_same_v<Compare, std::less<>>)
+        if constexpr (std::is_integral_v<T> and def)
             std::sort(result.begin(), result.end());
         else
             std::sort(result.begin(), result.end(), std::ref(cmp));

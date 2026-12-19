@@ -55,7 +55,7 @@ int coreCases() {
     CHECK(cycle.cntBlock == 1 && cycle.g.size() == 1 && cycle.g[0].empty());
     auto ownedResult = SCC(std::vector<std::vector<int>>{{1}, {0}});
     CHECK(ownedResult.bel == std::vector<int>({0, 0}));
-    std::cout << "SCC exhaustive/Floyd oracle, condensation integration, 200K chain/cycle PASS\n";
+    std::cout << "SCC exhaustive/Floyd oracle, condensation integration, chain/cycle PASS\n";
     });
     return 0;
 }

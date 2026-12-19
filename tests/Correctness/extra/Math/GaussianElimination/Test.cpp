@@ -81,6 +81,16 @@ int coreCases() {
     using Complex = std::complex<double>;
     std::vector<std::vector<Complex>> complex{{Complex(1, 2), Complex(3, 6)}};
     CHECK(gauss(complex) == "OK" && std::abs(complex[0][1] - Complex(3)) < 1e-12);
+    std::vector<std::vector<Complex>> complexPivot{{Complex(1, 0), Complex(1, 0), Complex(2, 0)},
+                                                   {Complex(1e-16, 0), Complex(1, 0), Complex(1, 0)}};
+    CHECK(gauss(complexPivot) == "OK" &&
+          std::abs(complexPivot[0][2] - Complex(1, 0)) < 1e-12 &&
+          std::abs(complexPivot[1][2] - Complex(1, 0)) < 1e-12);
+    std::vector<std::vector<double>> singInf{{1, 2, 3, 6}, {4, 5, 6, 15}, {7, 8, 9, 24}};
+    CHECK(gauss(singInf) == "InfSolution");
+    std::vector<std::vector<double>> singNo{{1, 2, 3, 6}, {4, 5, 6, 15}, {7, 8, 9, 25}};
+    CHECK(gauss(singNo) == "NoSolution");
+    CHECK(MatrixUtil<double>({{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}).status == "NoSolution");
     std::cout << "GaussianElimination finite-field exhaustive solution oracle, two-sided inverse, pivot stability, empty/multi-RHS PASS\n";
     return 0;
 }

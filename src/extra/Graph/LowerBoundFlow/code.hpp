@@ -16,7 +16,7 @@ class LowerBoundFlow {
     std::vector<T> ans{};
     bool ok = false;
 
-    std::optional<T> run(int s, int t) {
+    std::optional<T> run(int s, int t, bool rev = false) {
         ok = false;
         ans.clear();
         Flow<T> f(n + 2);
@@ -43,8 +43,12 @@ class LowerBoundFlow {
         T res = back == -1 ? 0 : f.adj[back ^ 1].second;
         for (int id = cut; id < int(f.adj.size()); ++id)
             f.adj[id].second = 0;
-        if (s != -1)
-            res += f.work(s, t, sum - res);
+        if (s != -1) {
+            if (rev)
+                res -= f.work(t, s, res);
+            else
+                res += f.work(s, t, sum - res);
+        }
         ans.reserve(ed.size());
         for (int i = 0; i < int(ed.size()); ++i)
             ans.push_back(ed[i].lo + f.adj[2 * i + 1].second);
@@ -74,7 +78,12 @@ public:
 
     std::optional<T> work(int s, int t) {
         assert(0 <= s and s < n and 0 <= t and t < n and s != t);
-        return run(s, t);
+        return run(s, t, false);
+    }
+
+    std::optional<T> minFlow(int s, int t) {
+        assert(0 <= s and s < n and 0 <= t and t < n and s != t);
+        return run(s, t, true);
     }
 
     T get(int id) const {

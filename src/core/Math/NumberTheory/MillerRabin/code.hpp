@@ -14,20 +14,42 @@ template <class T>
 class MillerRabin {
     static_assert(std::is_integral_v<T> and !std::is_same_v<T, bool> and sizeof(T) <= 8);
     using U = std::make_unsigned_t<T>;
+    using U64 = std::uint64_t;
+    using U128 = unsigned __int128;
 
-    static constexpr U mul(U a, U b, U mod) {
-        if constexpr (sizeof(T) <= 4)
-            return U(std::uint64_t(a) * b % mod);
-        else
-            return U(static_cast<unsigned __int128>(a) * b % mod);
-    }
+    // Subtraction-form 64-bit Montgomery multiplication: exact for all odd n < 2^64.
+    struct Mont {
+        U64 n, inv, one, r2;
+        constexpr explicit Mont(U64 m) : n(m), inv(m), one(U64(-m) % m), r2(U64(-U128(m) % m)) {
+            for (int i = 0; i < 5; ++i)
+                inv *= 2 - n * inv;
+        }
+        constexpr U64 mul(U64 a, U64 b) const {
+            U128 x = U128(a) * b;
+            U64 lo = U64(x), hi = U64(x >> 64);
+            U64 m = U64((U128(lo * inv) * n) >> 64);
+            return hi >= m ? hi - m : n - (m - hi);
+        }
+        constexpr U64 to(U64 a) const {
+            return mul(a, r2);
+        }
+        constexpr U64 pow(U64 base, U64 exp) const {
+            U64 res = one;
+            for (; exp; exp >>= 1) {
+                if (exp & 1)
+                    res = mul(res, base);
+                base = mul(base, base);
+            }
+            return res;
+        }
+    };
 
-    static constexpr U pow(U base, U exp, U mod) {
-        U res = 1;
+    static constexpr std::uint32_t p32(std::uint32_t base, std::uint32_t exp, std::uint32_t mod) {
+        std::uint32_t res = 1;
         for (; exp; exp >>= 1) {
             if (exp & 1)
-                res = mul(res, base, mod);
-            base = mul(base, base, mod);
+                res = std::uint32_t(U64(res) * base % mod);
+            base = std::uint32_t(U64(base) * base % mod);
         }
         return res;
     }
@@ -37,39 +59,60 @@ public:
     constexpr bool operator()(T v) const {
         if (v < 2)
             return false;
-        U n = U(v);
-        for (U p : {U(2), U(3), U(5), U(7)}) {
+        U64 n = U64(U(v));
+        for (U64 p : {2ULL, 3ULL, 5ULL, 7ULL, 11ULL, 13ULL, 17ULL, 19ULL, 23ULL, 29ULL, 31ULL, 37ULL}) {
             if (n % p == 0)
                 return n == p;
         }
-        U odd = n - 1;
+        if (n < 41ULL * 41ULL)
+            return true;
         int twos = 0;
+        U64 odd = n - 1;
         while (!(odd & 1)) {
             odd >>= 1;
             ++twos;
         }
-        auto test = [&](U base) constexpr {
-            base %= n;
-            if (base == 0)
-                return true;
-            U x = pow(base, odd, n);
-            if (x == 1 or x == n - 1)
-                return true;
-            for (int i = 1; i < twos; ++i) {
-                x = mul(x, x, n);
-                if (x == n - 1)
-                    return true;
+        if (n <= std::uint32_t(-1)) {
+            std::uint32_t m = std::uint32_t(n), d = std::uint32_t(odd);
+            for (std::uint32_t a : {2U, 7U, 61U}) {
+                std::uint32_t base = a % m;
+                if (base == 0)
+                    continue;
+                std::uint32_t x = p32(base, d, m);
+                if (x == 1 or x == m - 1)
+                    continue;
+                bool ok = false;
+                for (int i = 1; i < twos; ++i) {
+                    x = std::uint32_t(U64(x) * x % m);
+                    if (x == m - 1) {
+                        ok = true;
+                        break;
+                    }
+                }
+                if (!ok)
+                    return false;
             }
-            return false;
-        };
-        if constexpr (sizeof(T) <= 4) {
-            for (U base : {U(2), U(7), U(61)})
-                if (!test(base))
-                    return false;
-        } else {
-            for (U base : {U(2), U(325), U(9375), U(28178), U(450775), U(9780504), U(1795265022)})
-                if (!test(base))
-                    return false;
+            return true;
+        }
+        Mont mt(n);
+        U64 neg = n - mt.one;
+        for (U64 a : {2ULL, 325ULL, 9375ULL, 28178ULL, 450775ULL, 9780504ULL, 1795265022ULL}) {
+            U64 base = a % n;
+            if (base == 0)
+                continue;
+            U64 x = mt.pow(mt.to(base), odd);
+            if (x == mt.one or x == neg)
+                continue;
+            bool ok = false;
+            for (int i = 1; i < twos; ++i) {
+                x = mt.mul(x, x);
+                if (x == neg) {
+                    ok = true;
+                    break;
+                }
+            }
+            if (!ok)
+                return false;
         }
         return true;
     }

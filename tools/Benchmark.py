@@ -2,6 +2,7 @@
 import concurrent.futures
 import json
 import os
+import select
 import shlex
 from contextlib import ExitStack
 from pathlib import Path
@@ -13,7 +14,7 @@ import time
 import tools as config
 from tools.Common import (ROOT, FLAGS, compiler, execute, snapshot, headers, manifest,
                           benchmark_path, ProcessError, hardware, digest, cached_program, cache_program,
-                          build_signature, includes_current)
+                          pch_flags, can_use_pch, build_signature, includes_current)
 from tools.Run import failure
 
 
@@ -107,39 +108,54 @@ def stop_process(prepared):
     if process.returncode is None:
         process.kill()
         process.wait()
-    if process.stdin and not process.stdin.closed:
-        try:
-            process.stdin.close()
-        except BrokenPipeError:
-            pass
+    for stream in (process.stdin, process.stderr):
+        if stream and not stream.closed:
+            try:
+                stream.close()
+            except BrokenPipeError:
+                pass
     prepared['out'].close()
-    prepared['err'].close()
+    if prepared.get('err') is not None:
+        prepared['err'].close()
 
 
 def prepare_process(command):
-    out, err = tempfile.TemporaryFile(mode='w+'), tempfile.NamedTemporaryFile(mode='w+')
-    prepared = {'out': out, 'err': err, 'process': None}
+    out = tempfile.TemporaryFile(mode='w+')
+    prepared = {'out': out, 'err': None, 'err_buf': bytearray(), 'process': None}
     try:
-        process = subprocess.Popen([*command, '--wait'], stdin=subprocess.PIPE, stdout=out, stderr=err, text=True)
+        process = subprocess.Popen([*command, '--wait'], stdin=subprocess.PIPE, stdout=out, stderr=subprocess.PIPE)
         prepared['process'] = process
+        fd = process.stderr.fileno()
         deadline = time.monotonic() + config.TEST_TIMEOUT
         while True:
-            # Separate reader: do not seek the writer's shared file descriptor.
-            output = Path(err.name).read_text()
-            if 'CTL_BENCHMARK_READY\n' in output:
-                return prepared
+            rem = deadline - time.monotonic()
+            if rem <= 0:
+                raise ProcessError(command, '', prepared['err_buf'].decode(errors='replace'), timeout=config.TEST_TIMEOUT)
+            ready, _, _ = select.select([fd], [], [], min(rem, 0.25))
+            if ready:
+                chunk = os.read(fd, 4096)
+                if chunk:
+                    prepared['err_buf'].extend(chunk)
+                    if b'CTL_BENCHMARK_READY\n' in prepared['err_buf']:
+                        return prepared
+                    continue
+                code = process.wait()
+                out.seek(0)
+                raise ProcessError(command, out.read(), prepared['err_buf'].decode(errors='replace'), code)
             code = process.poll()
             if code is not None:
+                while True:
+                    chunk = os.read(fd, 4096)
+                    if not chunk:
+                        break
+                    prepared['err_buf'].extend(chunk)
                 out.seek(0)
-                raise ProcessError(command, out.read(), output, code)
-            if time.monotonic() >= deadline:
-                raise ProcessError(command, '', output, timeout=config.TEST_TIMEOUT)
-            time.sleep(.005)
+                raise ProcessError(command, out.read(), prepared['err_buf'].decode(errors='replace'), code)
     except BaseException:
         if prepared['process'] is not None:
             stop_process(prepared)
         else:
-            out.close(); err.close()
+            out.close()
         raise
 
 
@@ -148,36 +164,55 @@ def measure_process(command, timeout=None, prepared=None):
     with ExitStack() as stack:
         if prepared is None:
             out = stack.enter_context(tempfile.TemporaryFile(mode='w+'))
-            err = stack.enter_context(tempfile.TemporaryFile(mode='w+'))
-            process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=out, stderr=err)
+            process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.PIPE)
+            err_buf = bytearray()
         else:
-            out, err, process = prepared['out'], prepared['err'], prepared['process']
-            process.stdin.write('\n')
+            out, process = prepared['out'], prepared['process']
+            err_buf = prepared['err_buf']
+            process.stdin.write(b'\n')
             process.stdin.flush()
             process.stdin.close()
+        fd = process.stderr.fileno()
         deadline = time.monotonic() + timeout
         timed_out = False
+        eof = False
         try:
             while True:
                 pid, status, usage = os.wait4(process.pid, os.WNOHANG)
                 if pid:
                     process.returncode = os.waitstatus_to_exitcode(status)
                     break
-                if time.monotonic() > deadline:
+                rem = deadline - time.monotonic()
+                if rem <= 0:
                     process.kill()
                     _, status, usage = os.wait4(process.pid, 0)
                     process.returncode = os.waitstatus_to_exitcode(status)
                     timed_out = True
                     break
-                time.sleep(.001)
+                if not eof:
+                    ready, _, _ = select.select([fd], [], [], min(rem, 0.05))
+                    if ready:
+                        chunk = os.read(fd, 4096)
+                        if chunk:
+                            err_buf.extend(chunk)
+                        else:
+                            eof = True
+                else:
+                    time.sleep(min(rem, 0.002))
         except BaseException:
             process.kill()
             os.wait4(process.pid, 0)
             process.returncode = -9
             raise
+        if not eof:
+            while True:
+                chunk = os.read(fd, 4096)
+                if not chunk:
+                    break
+                err_buf.extend(chunk)
+        process.stderr.close()
         out.seek(0)
-        err.seek(0)
-        stdout, stderr = out.read(), err.read()
+        stdout, stderr = out.read(), err_buf.decode(errors='replace')
         if timed_out or process.returncode:
             raise ProcessError(command, stdout, stderr, process.returncode,
                                timeout if timed_out else None)
@@ -189,7 +224,7 @@ def measure_process(command, timeout=None, prepared=None):
                 'peakRssBytes': int(usage.ru_maxrss * (1 if sys.platform == 'darwin' else 1024))}
 
 
-def compile_one(name, source, folder, activity=None):
+def compile_one(name, source, folder, activity=None, pch=None):
     label = name + '/' + source.stem
     target = folder / label / 'program'
     target.parent.mkdir(parents=True)
@@ -227,7 +262,8 @@ def compile_one(name, source, folder, activity=None):
     return 0;
 }
 ''', encoding='utf-8')
-        command = [sig['compiler']['path'], *flags, '-MD', '-MF', str(target.parent / 'Batch.d'),
+        use_pch = pch if (pch and can_use_pch([source])) else None
+        command = [sig['compiler']['path'], *flags, *(use_pch or ()), '-MD', '-MF', str(target.parent / 'Batch.d'),
                    str(wrapper), '-o', str(target)]
         record.update(phase='compile', command=command)
         if activity:
@@ -237,8 +273,13 @@ def compile_one(name, source, folder, activity=None):
         record.update(status='compiled', compileMs=(time.monotonic() - start) * 1000, compileCached=False)
         text = (target.parent / 'Batch.d').read_text().replace('\\\n', ' ')
         included = {Path(p).resolve() for p in shlex.split(text.split(':', 1)[1])}
+        if use_pch:
+            for rel in ('Headers/Headers.hpp', 'Headers/Std.hpp'):
+                p = (ROOT / rel).resolve()
+                if p.is_file():
+                    included.add(p)
         record['actualIncludes'] = {str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p): digest(p)
-                                   for p in included if p.is_file() and p != wrapper}
+                                   for p in included if p.is_file() and p != wrapper and not p.is_relative_to(config.CACHE)}
         target = cache_program('perf/' + label, build, target, record['actualIncludes'])
         record.pop('command', None)
     except Exception as exc:
@@ -277,8 +318,10 @@ def run(names=None, progress=None, activity=None):
         with tempfile.TemporaryDirectory(prefix='test-perf-', dir=config.CACHE) as tmp:
             if progress:
                 progress(0, len(jobs), '性能：编译', 'running')
+            opt_pch = pch_flags(compiler('optimized'), FLAGS['optimized']) if jobs else None
             with concurrent.futures.ThreadPoolExecutor(max_workers=config.TEST_JOBS) as pool:
-                pending = [pool.submit(compile_one, name, source, Path(tmp), **({'activity': activity} if activity else {}))
+                pending = [pool.submit(compile_one, name, source, Path(tmp),
+                                       **({k: v for k, v in (('activity', activity), ('pch', opt_pch)) if v is not None}))
                            for name, source in jobs]
                 try:
                     for future in concurrent.futures.as_completed(pending):
@@ -306,7 +349,8 @@ def run(names=None, progress=None, activity=None):
                 finally:
                     if activity:
                         activity(record['id'], None)
-            with concurrent.futures.ThreadPoolExecutor(max_workers=config.TEST_JOBS) as pool:
+            prep_jobs = max(config.TEST_JOBS, min(32, len(compiled) or 1))
+            with concurrent.futures.ThreadPoolExecutor(max_workers=prep_jobs) as pool:
                 pending = [pool.submit(prepare_one, record, target) for record, target in compiled]
                 for done, future in enumerate(concurrent.futures.as_completed(pending), 1):
                     future.result()

@@ -38,7 +38,10 @@ struct DirectedEulerRoad {
             beg = src;
         }
         if (n != 0) {
-            std::vector<int> st{beg};
+            ans.reserve(m + 1);
+            std::vector<int> st;
+            st.reserve(m + 1);
+            st.push_back(beg);
             while (!st.empty()) {
                 int x = st.back();
                 if (cur[x] < int(adj[x].size())) {

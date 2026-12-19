@@ -24,6 +24,11 @@ struct WeightType<T, std::void_t<std::common_type_t<long long,
                  std::decay_t<decltype(wtOf(std::declval<const T&>()))>>;
 };
 
+template <>
+struct WeightType<int> {
+    using type = void;
+};
+
 struct TreeAttribute {
     void init(int) {}
 
@@ -134,22 +139,6 @@ struct AttributeDfn : TreeAttribute {
 
     template <class Core, class Edge>
     void enter(const Core&, int, const Edge& e) { dfn[endOf(e)] = cur++; }
-
-private:
-    int cur{};
-};
-
-template <class Tag = void>
-struct AttributeIdfn : TreeAttribute {
-    std::vector<int> idfn{};
-
-    void init(int n) {
-        idfn.assign(n, 0);
-        cur = 0;
-    }
-
-    template <class Core, class Edge>
-    void enter(const Core&, int, const Edge& e) { idfn[cur++] = endOf(e); }
 
 private:
     int cur{};
@@ -284,25 +273,18 @@ struct AbilityGetRoad {
 
         const auto& self = static_cast<const Derived&>(*this);
         const auto& dfn = static_cast<const DfnAttribute&>(self).dfn;
-        const int lca = self.lca(x, y);
         std::vector<std::pair<int, int>> up{}, down{};
 
-        while (self.tp[x] != self.tp[lca]) {
-            up.push_back({dfn[x], dfn[self.tp[x]]});
-            x = self.fa[self.tp[x]];
+        while (self.tp[x] != self.tp[y]) {
+            if (self.dep[self.tp[x]] > self.dep[self.tp[y]]) {
+                up.push_back({dfn[x], dfn[self.tp[x]]});
+                x = self.fa[self.tp[x]];
+            } else {
+                down.push_back({dfn[self.tp[y]], dfn[y]});
+                y = self.fa[self.tp[y]];
+            }
         }
-        if (x != lca) {
-            up.push_back({dfn[x], dfn[lca] + 1});
-        }
-        up.push_back({dfn[lca], dfn[lca]});
-
-        while (self.tp[y] != self.tp[lca]) {
-            down.push_back({dfn[self.tp[y]], dfn[y]});
-            y = self.fa[self.tp[y]];
-        }
-        if (y != lca) {
-            down.push_back({dfn[lca] + 1, dfn[y]});
-        }
+        up.push_back({dfn[x], dfn[y]});
         up.insert(up.end(), down.rbegin(), down.rend());
         return up;
     }
@@ -321,7 +303,7 @@ struct AbilityKthAncestor {
                       "kthAncestor requires consecutive heavy-path numbering");
 
         const auto& self = static_cast<const Derived&>(*this);
-        if (k > self.dep[x] - self.dep[self.root]) {
+        if (k < 0 or k > self.dep[x] - self.dep[self.root]) {
             return -1;
         }
         const int depth = self.dep[x] - k;
@@ -402,9 +384,9 @@ struct AbilityVirtualTree {
                 result.inputIndex[i] = points[i].second;
             }
             if (i != 0) {
-                const int ancestor = self.lca(points[i - 1].first, points[i].first);
-                // LCA closure guarantees this ancestor is already on the stack.
-                while (points[stack.back()].first != ancestor) {
+                const int d = dfn[points[i].first];
+                // LCA closure ensures the closest ancestor stays on the DFN stack.
+                while (d >= dfn[points[stack.back()].first] + self.size[points[stack.back()].first]) {
                     stack.pop_back();
                 }
                 result.fa[i] = stack.back();

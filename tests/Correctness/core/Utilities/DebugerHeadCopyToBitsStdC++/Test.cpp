@@ -255,6 +255,18 @@ int main() {
         CHECK_EQ(render(bounded), "\"abc\"");
         CHECK_EQ(render(terminated), "\"a\"");
         CHECK_EQ(render(""), "\"\"");
+        CHECK_EQ(render(static_cast<signed char>(-5)), "-5");
+        CHECK_EQ(render(static_cast<unsigned char>(10)), "10");
+        CHECK_EQ(render(static_cast<__int128>(0)), "0");
+        CHECK_EQ(render(static_cast<__int128>(-1) * 1000000000000000000LL * 1000000000000000000LL),
+                 "-1000000000000000000000000000000000000");
+        CHECK_EQ(render(static_cast<unsigned __int128>(1) << 127),
+                 "170141183460469231731687303715884105728");
+        throws<std::invalid_argument>([] { debuger::init(nullptr); });
+        throws<std::invalid_argument>([] {
+            const char *p = nullptr;
+            debuger::init(p);
+        });
     });
     runCase("DebugerHeadCopyToBitsStdC++/pointers", [] {
         CHECK_EQ(render(nullptr), "nullptr");

@@ -28,7 +28,7 @@ constexpr auto root() {
 }
 
 struct Poly : public std::vector<Z> {
-    inline static std::vector<Z> w;
+    inline static std::vector<Z> w, iw, invs{0, 1};
 
     static bool canTransform(int n) {
         return n > 0 and (n & (n - 1)) == 0 and (P - 1) % n == 0;
@@ -40,34 +40,60 @@ struct Poly : public std::vector<Z> {
 
     static void initW(int r) {
         assert(canTransform(r));
-        if (static_cast<int>(w.size()) >= r) {
+        if (static_cast<int>(w.size()) >= r)
             return;
-        }
-
         w.assign(r, 0);
-        w[r >> 1] = 1;
-        Z s = Z(G).power((P - 1) / r);
-        for (int i = r / 2 + 1; i < r; i++) {
+        iw.assign(r, 0);
+        w[r >> 1] = iw[r >> 1] = 1;
+        Z s = Z(G).power((P - 1) / r), is = s.inv();
+        for (int i = r / 2 + 1; i < r; ++i) {
             w[i] = w[i - 1] * s;
+            iw[i] = iw[i - 1] * is;
         }
-        for (int i = r / 2 - 1; i > 0; i--) {
+        for (int i = r / 2 - 1; i > 0; --i) {
             w[i] = w[i * 2];
+            iw[i] = iw[i * 2];
         }
+    }
+
+    static void invN(int n) {
+        assert(n < P);
+        int old = int(invs.size());
+        if (old > n)
+            return;
+        invs.resize(n + 1);
+        for (int i = old; i <= n; ++i)
+            invs[i] = invs[P % i] * (P - P / i);
     }
 
     friend void dft(Poly &a) {
         const int n = int(a.size());
-        if (n == 0)
+        if (n <= 1)
             return;
         assert(canTransform(n));
         initW(n);
-
-        for (int k = n >> 1; k; k >>= 1) {
+        int k = n >> 1;
+        if (__builtin_ctz(n) & 1) {
+            for (int j = 0; j < k; ++j) {
+                Z u = a[j], v = a[j + k];
+                a[j] = u + v;
+                a[j + k] = (u - v) * w[k + j];
+            }
+            k >>= 1;
+        }
+        for (; k >= 2; k >>= 2) {
+            int h = k >> 1;
             for (int i = 0; i < n; i += k << 1) {
-                for (int j = 0; j < k; j++) {
-                    Z v = a[i + j + k];
-                    a[i + j + k] = (a[i + j] - v) * w[k + j];
-                    a[i + j] = a[i + j] + v;
+                for (int j = 0; j < h; ++j) {
+                    Z x0 = a[i + j], x1 = a[i + j + h];
+                    Z x2 = a[i + j + k], x3 = a[i + j + k + h];
+                    Z t0 = x0 + x2, t1 = x1 + x3;
+                    Z t2 = (x0 - x2) * w[k + j], t3 = (x1 - x3) * w[k + h + j];
+                    Z w0 = w[h + j];
+                    a[i + j] = t0 + t1;
+                    a[i + j + h] = (t0 - t1) * w0;
+                    a[i + j + k] = t2 + t3;
+                    a[i + j + k + h] = (t2 - t3) * w0;
                 }
             }
         }
@@ -75,24 +101,35 @@ struct Poly : public std::vector<Z> {
 
     friend void idft(Poly &a) {
         const int n = int(a.size());
-        if (n == 0)
+        if (n <= 1)
             return;
         assert(canTransform(n));
         initW(n);
-
-        for (int k = 1; k < n; k <<= 1) {
-            for (int i = 0; i < n; i += k << 1) {
-                for (int j = 0; j < k; j++) {
-                    Z x = a[i + j];
-                    Z y = a[i + j + k] * w[j + k];
-                    a[i + j + k] = x - y;
-                    a[i + j] = x + y;
+        int k = 1;
+        for (; (k << 1) < n; k <<= 2) {
+            int h = k << 1;
+            for (int i = 0; i < n; i += h << 1) {
+                for (int j = 0; j < k; ++j) {
+                    Z w0 = iw[k + j], w1 = iw[h + j], w2 = iw[h + k + j];
+                    Z x0 = a[i + j], x1 = a[i + j + k] * w0;
+                    Z x2 = a[i + j + h], x3 = a[i + j + h + k] * w0;
+                    Z t0 = x0 + x1, t1 = x0 - x1;
+                    Z t2 = (x2 + x3) * w1, t3 = (x2 - x3) * w2;
+                    a[i + j] = t0 + t2;
+                    a[i + j + h] = t0 - t2;
+                    a[i + j + k] = t1 + t3;
+                    a[i + j + h + k] = t1 - t3;
                 }
             }
         }
-
+        if (k < n) {
+            for (int j = 0; j < k; ++j) {
+                Z u = a[j], v = a[j + k] * iw[k + j];
+                a[j] = u + v;
+                a[j + k] = u - v;
+            }
+        }
         a *= P - (P - 1) / n;
-        std::reverse(a.begin() + 1, a.end());
     }
 
 public:
@@ -218,14 +255,13 @@ public:
         int n = int(a.size() + b.size() - 1), s = 1;
         while (s < n)
             s *= 2;
-        if (!canTransform(s) or std::min(a.size(), b.size()) < 128) {
+        if (!canTransform(s) or std::min(a.size(), b.size()) < 48) {
             Poly p(n);
             for (int i = 0; i < int(a.size()); i++) {
                 for (int j = 0; j < int(b.size()); j++) {
                     p[i + j] += a[i] * b[j];
                 }
             }
-
             return p;
         }
 
@@ -252,19 +288,11 @@ public:
     }
 
     Poly integr() const {
-        assert(int(this->size()) < P);
-        int n = this->size();
+        int n = int(this->size());
+        invN(n);
         Poly p(n + 1);
-        std::vector<Z> _inv(n + 1);
-        assert(n < P);
-        if (n)
-            _inv[1] = 1;
-        for (int i = 2; i <= n; i++) {
-            _inv[i] = _inv[P % i] * (P - P / i);
-        }
-        for (int i = 0; i < n; ++i) {
-            p[i + 1] = (*this)[i] * _inv[i + 1];
-        }
+        for (int i = 0; i < n; ++i)
+            p[i + 1] = (*this)[i] * invs[i + 1];
         return p;
     }
 
@@ -393,22 +421,29 @@ public:
     }
 
     static Poly prod(const std::vector<Poly> &p) {
-        if (p.size() == 0)
+        if (p.empty())
             return {1};
         if (p.size() == 1)
-            return {p[0]};
+            return p[0];
         if (p.size() == 2)
-            return {p[0] * p[1]};
-
-        const int n = p.size();
-        auto dfs = [&](auto &&self, int l, int r) -> Poly {
-            if (r - l == 1) {
-                return p[l];
-            }
-            int m = l + (r - l) / 2;
-            return self(self, l, m) * self(self, m, r);
+            return p[0] * p[1];
+        std::vector<Poly> pool = p;
+        auto cmp = [&](int a, int b) {
+            return pool[a].size() > pool[b].size();
         };
-        return dfs(dfs, 0, n);
+        std::priority_queue<int, std::vector<int>, decltype(cmp)> pq(cmp);
+        for (int i = 0; i < int(pool.size()); ++i)
+            pq.push(i);
+        while (pq.size() > 1) {
+            int a = pq.top();
+            pq.pop();
+            int b = pq.top();
+            pq.pop();
+            pool[a] = pool[a] * pool[b];
+            pool[b].clear();
+            pq.push(a);
+        }
+        return pool[pq.top()];
     }
 };
 

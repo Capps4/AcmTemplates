@@ -3,14 +3,12 @@
 
 template <class T, class F = std::plus<T>>
 class SWAG {
-    struct Node {
-        T val, sum;
-    };
     F f;
-    std::vector<Node> a{}, b{};
+    std::vector<T> a{}, b{};
+    std::optional<T> aSum{};
 
 public:
-    explicit SWAG(F f = {}) : f(std::move(f)) {}
+    explicit SWAG(F op = {}) : f(std::move(op)) {}
 
     bool empty() const {
         return a.empty() and b.empty();
@@ -21,31 +19,32 @@ public:
     }
 
     void push(T val) {
-        T sum = a.empty() ? val : f(a.back().sum, val);
-        a.push_back({std::move(val), std::move(sum)});
+        aSum = aSum ? f(*aSum, val) : val;
+        a.push_back(std::move(val));
     }
 
     void pop() {
         assert(not empty());
-        if (b.empty()) {
-            while (not a.empty()) {
-                T val = std::move(a.back().val);
-                T sum = b.empty() ? val : f(val, b.back().sum);
-                b.push_back({std::move(val), std::move(sum)});
-                a.pop_back();
-            }
+        if (not b.empty()) {
+            b.pop_back();
+            return;
         }
-        b.pop_back();
+        if (a.size() > 1) {
+            b.reserve(a.size() - 1);
+            b.push_back(std::move(a.back()));
+            for (std::size_t i = a.size() - 1; i > 1; --i)
+                b.push_back(f(a[i - 1], b.back()));
+        }
+        a.clear();
+        aSum.reset();
     }
 
     T query() const {
         assert(not empty());
-        if (a.empty()) {
-            return b.back().sum;
-        }
-        if (b.empty()) {
-            return a.back().sum;
-        }
-        return f(b.back().sum, a.back().sum);
+        if (not aSum)
+            return b.back();
+        if (b.empty())
+            return *aSum;
+        return f(b.back(), *aSum);
     }
 };

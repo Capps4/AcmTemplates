@@ -60,7 +60,7 @@ int coreCases() {
     std::istringstream valid("-5"); valid >> value;
     CHECK(value == Z(-5));
     std::ostringstream out; out << value; CHECK(out.str() == std::to_string(P - 5));
-    std::cout << "constexpr arithmetic, 200K wide-integer oracles, extreme moduli, inverse and I/O failures passed\n";
+    std::cout << "constexpr arithmetic, wide-integer oracles, extreme moduli, inverse and I/O failures passed\n";
     return 0;
 }
 

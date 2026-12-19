@@ -82,6 +82,12 @@ struct Coord {
         return dot(*this);
     }
     Real len() const {
+        if constexpr (std::is_integral_v<T> and sizeof(T) >= 8) {
+            long double a = static_cast<long double>(x);
+            long double b = static_cast<long double>(y);
+            long double c = static_cast<long double>(z);
+            return Real(std::hypot(std::hypot(a, b), c));
+        }
         return std::sqrt(Real(len2()));
     }
     Wide dist2(P p) const {
@@ -188,10 +194,19 @@ struct Line {
     // 判断点在三维直线上或直线外。
     std::string loc(P q) const {
         typename P::CrossType c = vec().cross(p.to(q));
+        if constexpr (std::is_floating_point_v<T>) {
+            T mag = T(1) + p.to(q).len() + std::abs(p.x) + std::abs(p.y) + std::abs(p.z);
+            T tol = std::numeric_limits<T>::epsilon() * 64 * mag;
+            return c.len() <= tol * vec().len() ? "ON" : "OUT";
+        }
         return c == typename P::CrossType() ? "ON" : "OUT";
     }
 
     Real dist(P q) const {
+        if constexpr (!std::is_integral_v<T>) {
+            using std::sqrt;
+            return Real(sqrt(vec().cross(p.to(q)).len2() / vec().len2()));
+        }
         return vec().cross(p.to(q)).len() / vec().len();
     }
 
@@ -211,9 +226,9 @@ struct Seg {
     using Wide = typename P::Wide;
     using Real = typename P::Real;
 
-    P a, b;
+    P a{}, b{};
 
-    Seg() : a(), b() {}
+    Seg() = default;
     Seg(P a, P b) : a(a), b(b) {}
 
     Vec<T> vec() const {
@@ -267,13 +282,19 @@ struct Plane {
 
     // 返回点代入平面方程后的有符号值。
     Wide3 eval(P q) const {
-        return Wide3(n.x) * (q.x - p.x) + Wide3(n.y) * (q.y - p.y) + Wide3(n.z) * (q.z - p.z);
+        return Wide3(n.x) * (Wide3(q.x) - p.x) + Wide3(n.y) * (Wide3(q.y) - p.y)
+             + Wide3(n.z) * (Wide3(q.z) - p.z);
     }
 
     // 返回点在平面正侧、平面上或负侧的符号。
     int side(P q) const {
         Wide3 x = eval(q);
-        if (x == 0)
+        if constexpr (std::is_floating_point_v<T>) {
+            T mag = T(1) + p.to(q).len() + std::abs(p.x) + std::abs(p.y) + std::abs(p.z);
+            T tol = std::numeric_limits<T>::epsilon() * 64 * mag * n.len();
+            if (std::abs(x) <= tol)
+                return 0;
+        } else if (x == 0)
             return 0;
         return x < 0 ? -1 : 1;
     }
@@ -301,7 +322,12 @@ struct Plane {
     // 返回平面与直线的关系及交点。
     Hit<T> relation(Line<T> l) const {
         Wide3 den = dot(l.vec());
-        if (den == 0)
+        bool par = false;
+        if constexpr (std::is_floating_point_v<T>)
+            par = std::abs(den) <= std::numeric_limits<T>::epsilon() * 64 * n.len() * l.vec().len();
+        else
+            par = den == 0;
+        if (par)
             return Hit<T>(side(l.p) == 0 ? "SAME" : "NO");
 
         using Q = typename Hit<T>::PointType;
@@ -314,9 +340,8 @@ struct Plane {
 };
 
 struct Face {
-    int a, b, c;
-
-    Face() : a(), b(), c() {}
+    int a{}, b{}, c{};
+    Face() = default;
     Face(int a, int b, int c) : a(a), b(b), c(c) {}
 };
 
@@ -329,16 +354,17 @@ struct Polyhedron {
     std::vector<P> ps{};
     std::vector<Face> fs{};
 
+    void chk(const Face &f) const {
+        assert(f.a >= 0 and f.b >= 0 and f.c >= 0);
+        std::size_t n = ps.size();
+        assert(std::size_t(f.a) < n and std::size_t(f.b) < n and std::size_t(f.c) < n);
+    }
+
     Real area() const {
         Real ans(0);
-        for (auto i = 0U; i < fs.size(); i++) {
-            const Face &f = fs[i];
-            assert(f.a >= 0 and f.b >= 0 and f.c >= 0);
-            std::size_t a = static_cast<std::size_t>(f.a);
-            std::size_t b = static_cast<std::size_t>(f.b);
-            std::size_t c = static_cast<std::size_t>(f.c);
-            assert(a < ps.size() and b < ps.size() and c < ps.size());
-            ans += ps[a].to(ps[b]).cross(ps[a].to(ps[c])).len() / 2;
+        for (const Face &f : fs) {
+            chk(f);
+            ans += ps[f.a].to(ps[f.b]).cross(ps[f.a].to(ps[f.c])).len() / 2;
         }
         return ans;
     }
@@ -346,14 +372,9 @@ struct Polyhedron {
     // 返回六倍有符号体积。
     Wide3 vol6() const {
         Wide3 ans = 0;
-        for (auto i = 0U; i < fs.size(); i++) {
-            const Face &f = fs[i];
-            assert(f.a >= 0 and f.b >= 0 and f.c >= 0);
-            std::size_t a = static_cast<std::size_t>(f.a);
-            std::size_t b = static_cast<std::size_t>(f.b);
-            std::size_t c = static_cast<std::size_t>(f.c);
-            assert(a < ps.size() and b < ps.size() and c < ps.size());
-            ans += ps[a].toVec().triple(ps[b].toVec(), ps[c].toVec());
+        for (const Face &f : fs) {
+            chk(f);
+            ans += ps[f.a].toVec().triple(ps[f.b].toVec(), ps[f.c].toVec());
         }
         return ans;
     }
@@ -367,8 +388,8 @@ struct Polyhedron {
 
     // 反转所有三角面的方向。
     void reverse() {
-        for (auto i = 0U; i < fs.size(); i++)
-            std::swap(fs[i].b, fs[i].c);
+        for (Face &f : fs)
+            std::swap(f.b, f.c);
     }
 };
 

@@ -14,19 +14,27 @@ public:
 
     // f(x) += max(a - x, 0).
     void addLeft(T a) {
-        r.push(a - dr);
+        if (r.empty() or a <= r.top() + dr) {
+            l.push(a - dl);
+            return;
+        }
         T x = r.top() + dr;
-        r.pop();
         mn += a - x;
+        r.pop();
+        r.push(a - dr);
         l.push(x - dl);
     }
 
     // f(x) += max(x - a, 0).
     void addRight(T a) {
-        l.push(a - dl);
+        if (l.empty() or a >= l.top() + dl) {
+            r.push(a - dr);
+            return;
+        }
         T x = l.top() + dl;
-        l.pop();
         mn += x - a;
+        l.pop();
+        l.push(a - dl);
         r.push(x - dr);
     }
 
@@ -35,11 +43,38 @@ public:
         addRight(a);
     }
 
+    void merge(SlopeTrick &b) {
+        if (this == &b) {
+            SlopeTrick cp = b;
+            merge(cp);
+            return;
+        }
+        if (l.size() + r.size() < b.l.size() + b.r.size()) {
+            std::swap(l, b.l);
+            std::swap(r, b.r);
+            std::swap(dl, b.dl);
+            std::swap(dr, b.dr);
+            std::swap(mn, b.mn);
+        }
+        mn += b.mn;
+        while (not b.l.empty()) {
+            addLeft(b.l.top() + b.dl);
+            b.l.pop();
+        }
+        while (not b.r.empty()) {
+            addRight(b.r.top() + b.dr);
+            b.r.pop();
+        }
+        b.dl = b.dr = b.mn = T{};
+    }
+
     // f(x) <- min f(y), x - b <= y <= x - a.
     void shift(T a, T b) {
         assert(a <= b);
-        dl += a;
-        dr += b;
+        if (not l.empty())
+            dl += a;
+        if (not r.empty())
+            dr += b;
     }
 
     void shift(T a) {
@@ -49,11 +84,13 @@ public:
     // f(x) <- min_{y <= x} f(y).
     void prefixMin() {
         r = {};
+        dr = T{};
     }
 
     // f(x) <- min_{y >= x} f(y).
     void suffixMin() {
         l = {};
+        dl = T{};
     }
 
     // One minimizer and the minimum value; the zero function chooses x = 0.

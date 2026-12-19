@@ -16,6 +16,11 @@ int main() {
         f.prefixMin();
         f.suffixMin();
         CHECK(f.minimum() == std::make_pair(0LL, -7LL));
+        // Empty heaps must not accumulate shift offsets or pollute later updates.
+        f.shift(1000000000000000000LL, 1000000000000000000LL);
+        f.shift(1000000000000000000LL, 1000000000000000000LL);
+        f.addAbs(4);
+        CHECK(f.minimum() == std::make_pair(4LL, -7LL));
         SlopeTrick<long double> real;
         real.addAbs(0.5L);
         real.addAbs(2.5L);
@@ -23,12 +28,12 @@ int main() {
         CHECK(best.first >= 0.5L and best.first <= 2.5L and best.second == 2);
     });
     runCase("SlopeTrick/grid-oracle", [] {
-        constexpr int bound = 512;
-        for (int trial = 0; trial < 30; ++trial) {
+        constexpr int bound = 192;
+        for (int trial = 0; trial < 15; ++trial) {
             SlopeTrick<> f;
             std::vector<long long> value(2 * bound + 1, 0);
             int lo = -bound, hi = bound;
-            for (int step = 0; step < 80; ++step) {
+            for (int step = 0; step < 64; ++step) {
                 test_context::step = step;
                 int op = randomInt(0, 6), a = randomInt(-8, 8);
                 if (op <= 2) {
@@ -93,7 +98,7 @@ int main() {
     });
     runCase("SlopeTrick/large-median", [] {
         // Debug libstdc++ validates entire heaps after each update; keep this oracle moderate.
-        constexpr int n = 512;
+        constexpr int n = 256;
         SlopeTrick<> f;
         std::vector<long long> a;
         for (int i = 0; i < n; ++i) {

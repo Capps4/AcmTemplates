@@ -6,6 +6,7 @@ namespace _segt {
 template <class Tag>
 struct Tags {
     std::vector<Tag> tag{};
+    std::vector<char> has{};
 };
 
 template <>
@@ -29,15 +30,20 @@ class SegTree : private _segt::Tags<Tag> {
     template <class U>
     void apply(int p, const U &v) {
         info[p].apply(v);
-        if (p < base)
+        if (p < base) {
             this->tag[p].apply(v);
+            this->has[p] = 1;
+        }
     }
 
     void down(int p) {
         if constexpr (lazy) {
+            if (!this->has[p])
+                return;
             apply(p * 2, this->tag[p]);
             apply(p * 2 + 1, this->tag[p]);
             this->tag[p] = Tag();
+            this->has[p] = 0;
         }
     }
     void push(int p) {
@@ -48,11 +54,14 @@ class SegTree : private _segt::Tags<Tag> {
 
     void push(int l, int r) {
         if constexpr (lazy) {
+            int lz = __builtin_ctz(l), rz = __builtin_ctz(r);
             for (int h = dep; h; --h) {
-                if (((l >> h) << h) != l)
-                    down(l >> h);
-                if (((r >> h) << h) != r)
-                    down((r - 1) >> h);
+                int a = l >> h, b = (r - 1) >> h;
+                bool doL = h > lz, doR = h > rz;
+                if (doL)
+                    down(a);
+                if (doR and (!doL or b != a))
+                    down(b);
             }
         }
     }
@@ -87,8 +96,10 @@ public:
             base *= 2, ++dep;
         }
         info.assign(static_cast<std::size_t>(base) * 2, Info(a[0]));
-        if constexpr (lazy)
+        if constexpr (lazy) {
             this->tag.assign(base, Tag());
+            this->has.assign(base, 0);
+        }
         for (int i = 0; i < n; ++i)
             info[base + i] = Info(a[i]);
         for (int h = 1; h <= dep; ++h)
@@ -149,11 +160,14 @@ public:
             l >>= 1, r >>= 1;
         }
         // Fully covered nodes retain their newly applied tags.
+        int lz = __builtin_ctz(a), rz = __builtin_ctz(b);
         for (int h = 1; h <= dep; ++h) {
-            if (((a >> h) << h) != a)
-                up(a >> h, h);
-            if (((b >> h) << h) != b)
-                up((b - 1) >> h, h);
+            int u = a >> h, w = (b - 1) >> h;
+            bool doL = h > lz, doR = h > rz;
+            if (doL)
+                up(u, h);
+            if (doR and (!doL or w != u))
+                up(w, h);
         }
     }
     // pred must stay true as the prefix/suffix grows; no empty Info is tested.

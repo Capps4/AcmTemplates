@@ -191,7 +191,8 @@ public:
     SparseSegTree &modify(Coord l, Coord r, const U &tag) {
         test(l, r);
         if (l < r)
-            rt = upd<InPlace>(rt, lo, up, l, r, tag, frz);
+            rt = frz == 0 ? upd<InPlace>(rt, lo, up, l, r, tag, 0)
+                          : upd<Guarded>(rt, lo, up, l, r, tag, frz);
         return *this;
     }
 
@@ -266,10 +267,11 @@ private:
             return at(t.rt);
     }
     class InPlace {};
+    class Guarded {};
     class Copy {};
     template <class Mode>
     static Index own(Index rt) {
-        if constexpr (std::is_same_v<Mode, InPlace>) {
+        if constexpr (!std::is_same_v<Mode, Copy>) {
             if (rt != 0)
                 return rt;
         }
@@ -360,7 +362,7 @@ private:
     template <class Mode>
     static Index upd(Index rt, Coord l, Coord r, Coord ql, Coord qr,
                      const Mark &tag, Index frz) {
-        if constexpr (std::is_same_v<Mode, InPlace>)
+        if constexpr (std::is_same_v<Mode, Guarded>)
             if (rt != 0 and rt < frz)
                 return upd<Copy>(rt, l, r, ql, qr, tag, 0);
         rt = own<Mode>(rt);

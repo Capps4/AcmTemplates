@@ -47,18 +47,37 @@ class Impl {
 public:
     template <class List, class = decltype(std::declval<const List &>().size())>
     explicit Impl(const List &s) : h(s.size() + 1) {
-        for (int k = 0; k < D; ++k)
+        A bs{}, ps{};
+        for (int k = 0; k < D; ++k) {
             assert(P[k] > 1 and 0 < B[k] and B[k] < P[k]);
+            bs[k] = B[k];
+            ps[k] = P[k];
+        }
         int n = size(), m = int(pw.size());
         if (m <= n) {
             pw.resize(n + 1);
-            for (int i = m; i <= n; ++i)
+            A cur = pw[m - 1];
+            for (int i = m; i <= n; ++i) {
                 for (int k = 0; k < D; ++k)
-                    pw[i][k] = int(1LL * pw[i - 1][k] * B[k] % P[k]);
+                    cur[k] = int(1LL * cur[k] * bs[k] % ps[k]);
+                pw[i] = cur;
+            }
         }
-        for (int i = 0; i < n; ++i)
-            for (int k = 0; k < D; ++k)
-                h[i + 1][k] = int((1LL * h[i][k] * B[k] + code(sym(s, i), P[k])) % P[k]);
+        A cur{};
+        for (int i = 0; i < n; ++i) {
+            auto ch = sym(s, i);
+            using Ch = std::decay_t<decltype(ch)>;
+            if constexpr (std::is_same_v<Ch, char> or std::is_same_v<Ch, signed char> or
+                          std::is_same_v<Ch, unsigned char>) {
+                int c = int(static_cast<unsigned char>(ch)) + 1;
+                for (int k = 0; k < D; ++k)
+                    cur[k] = int((1LL * cur[k] * bs[k] + c) % ps[k]);
+            } else {
+                for (int k = 0; k < D; ++k)
+                    cur[k] = int((1LL * cur[k] * bs[k] + code(ch, ps[k])) % ps[k]);
+            }
+            h[i + 1] = cur;
+        }
     }
 
     explicit Impl(const char *text) : Impl(std::string_view(text)) {}

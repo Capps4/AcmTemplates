@@ -7,6 +7,12 @@ class EnumComb {
 
 public:
     struct Iterator {
+        using iterator_category = std::input_iterator_tag;
+        using value_type = U;
+        using difference_type = std::ptrdiff_t;
+        using pointer = const U*;
+        using reference = U;
+
         U cur;
         const int bits;
         bool done;
@@ -22,7 +28,7 @@ public:
             if (hi == 0 or (bits < 64 and hi >= (U(1) << bits))) {
                 done = true;
             } else {
-                cur = hi | (((hi ^ cur) >> 2) / lo);
+                cur = hi | (((hi ^ cur) >> 2) >> __builtin_ctzll(lo));
             }
             return *this;
         }

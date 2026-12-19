@@ -117,7 +117,7 @@ int coreCases() {
     CHECK(tree.rings.empty() && std::count(p.begin(), p.end(), -1) == 1);
     std::size_t edgeCount = 0; for (const auto& row : tree.g) edgeCount += row.size();
     CHECK(edgeCount == n - 1);
-    std::cout << "RingTree exhaustive functional graph + physical-edge conservation oracle, forests/loops/parallel, 200K chain PASS\n";
+    std::cout << "RingTree exhaustive functional graph + physical-edge conservation oracle, forests/loops/parallel, chain PASS\n";
     return 0;
 }
 
