@@ -70,7 +70,7 @@ Snippets 只包含模板正文，前置模板按清单和模块 README 插入。
 
 脚本内置从当前 Manifest 和源码生成的模板数据及旧文件识别信息，安装代码直接取自共享的 `SnippetInstaller.py`。`ctl update --local` 通过 Fetcher 调用同一模块，目录选择、冲突检查、备份、迁移和原子写入只维护一份实现。独立脚本不会携带维护者的本地目录或凭据配置。
 
-可用 `--dir` 指定 snippets 目录，或用 `--user-data-dir` 指定 VS Code 用户数据目录。独立脚本的备份保存在系统用户缓存下的 `acm-templates/snippet-backups/`；本地 CTL 继续备份到仓库 `.cache/snippet-backups/`。个人 snippets 与初始化模板保留。
+扫描常见 VS Code 系编辑器（Code / Insiders / Cursor / Trae / Trae CN / Windsurf / VSCodium / Antigravity / Kiro 及 profiles / portable / 远端 server / WSL），交互运行时始终列出所有可安装路径并支持编号单选、多选、`a` 全选或 `0` 自定义目录。可用 `--dir` 指定 snippets 目录、`--user-data-dir` 指定用户数据目录或 `--all` 批量安装到全部已检测目录。独立脚本的备份保存在系统用户缓存下的 `acm-templates/snippet-backups/`；本地 CTL 继续备份到仓库 `.cache/snippet-backups/`。个人 snippets 与初始化模板保留。
 
 执行 `ctl update --yuque` 时，按已有发布流程自动生成并同步安装器代码卡片。模板或共享安装逻辑更新后，下一次文档生成自动包含变更；用户需重新复制最新脚本以更新。展开后的 core 文档位于 `.cache/generated/core/Library.md`，根目录 `Library.md` 保留引用标记。
 

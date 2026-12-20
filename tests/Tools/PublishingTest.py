@@ -218,8 +218,51 @@ class FetcherTest(unittest.TestCase):
             with patch('builtins.input', side_effect=['0', '/custom/snippets']):
                 self.assertEqual(SnippetInstaller.locate(paths=[Path('/a'), Path('/b')]), Path('/custom/snippets'))
             with patch('builtins.input', return_value=''):
+                self.assertEqual(SnippetInstaller.locate(paths=[Path('/only')]), Path('/only'))
+            with patch('builtins.input', side_effect=['0', '/other/snippets']):
+                self.assertEqual(SnippetInstaller.locate(paths=[Path('/only')]), Path('/other/snippets'))
+            with patch('builtins.input', return_value=''):
                 with self.assertRaisesRegex(ValueError, '取消'):
                     SnippetInstaller.locate(paths=[])
+
+    def test_multi_editor_candidates_and_multi_select(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            for name in ('Code', 'Cursor', 'Trae CN', 'Windsurf'):
+                (home / 'Library/Application Support' / name / 'User').mkdir(parents=True)
+            (home / '.cursor-server/data/User').mkdir(parents=True)
+            paths = Fetcher.candidates(home, 'Darwin', {})
+            for name in ('Code', 'Cursor', 'Trae CN', 'Windsurf'):
+                self.assertIn((home / 'Library/Application Support' / name / 'User/snippets').resolve(), paths)
+            self.assertIn((home / '.cursor-server/data/User/snippets').resolve(), paths)
+            codium = home / '.var/app/com.vscodium.codium/config/VSCodium/User'
+            codium.mkdir(parents=True)
+            self.assertIn((codium / 'snippets').resolve(), Fetcher.candidates(home, 'Linux', {}))
+        with patch.object(SnippetInstaller.sys.stdin, 'isatty', return_value=True), contextlib.redirect_stdout(io.StringIO()):
+            with patch('builtins.input', return_value='3, 1 3'):
+                self.assertEqual(SnippetInstaller.select(paths=[Path('/a'), Path('/b'), Path('/c')]), [Path('/c'), Path('/a')])
+            with patch('builtins.input', return_value='a'):
+                self.assertEqual(SnippetInstaller.select(paths=[Path('/a'), Path('/b')]), [Path('/a'), Path('/b')])
+            with patch('builtins.input', return_value=''):
+                self.assertEqual(SnippetInstaller.select(paths=[Path('/only')]), [Path('/only')])
+        with patch.object(SnippetInstaller.sys.stdin, 'isatty', return_value=False):
+            self.assertEqual(SnippetInstaller.select(paths=[Path('/only')]), [Path('/only')])
+            self.assertEqual(SnippetInstaller.select(paths=[Path('/a'), Path('/b')], install_all=True), [Path('/a'), Path('/b')])
+
+    def test_main_multi_target_and_precheck(self):
+        data = {'Demo': {'scope': 'cpp', 'prefix': '_T_Demo', 'body': ['x', '$0'], 'description': SnippetInstaller.OWNER + 'Demo'}}
+        with tempfile.TemporaryDirectory() as tmp:
+            d1, d2 = Path(tmp) / 'ed1', Path(tmp) / 'ed2'
+            d1.mkdir();d2.mkdir()
+            (d2 / 'cpp.json').write_text(json.dumps({'mine': {'prefix': '_T_Demo', 'body': []}}))
+            with patch.object(SnippetInstaller, 'candidates', return_value=[d1, d2]), patch.object(sys, 'argv', ['install-snippets.py', '--all']), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(SnippetInstaller.main(data, set(), 'acm-templates.code-snippets'), 1)
+            self.assertFalse((d1 / 'acm-templates.code-snippets').exists())
+            (d2 / 'cpp.json').unlink()
+            with patch.object(SnippetInstaller, 'candidates', return_value=[d1, d2]), patch.object(sys, 'argv', ['install-snippets.py', '--all']), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(SnippetInstaller.main(data, set(), 'acm-templates.code-snippets'), 0)
+            self.assertTrue((d1 / 'acm-templates.code-snippets').exists())
+            self.assertTrue((d2 / 'acm-templates.code-snippets').exists())
 
     def test_jsonc(self):
         with tempfile.TemporaryDirectory() as tmp:

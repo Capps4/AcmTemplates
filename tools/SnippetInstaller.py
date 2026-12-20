@@ -12,6 +12,21 @@ import subprocess
 import sys
 
 OWNER = 'AcmTemplates generated: '
+EDITORS = (
+    'Code', 'Code - Insiders', 'Cursor', 'Trae', 'Trae CN',
+    'Windsurf', 'VSCodium', 'Antigravity', 'Kiro',
+)
+EXECUTABLES = ('code', 'code-insiders', 'cursor', 'trae', 'windsurf', 'codium', 'antigravity')
+SERVERS = (
+    '.vscode-server', '.vscode-server-insiders',
+    '.cursor-server', '.trae-server', '.trae-cn-server',
+    '.windsurf-server', '.vscodium-server', '.antigravity-server',
+)
+FLATPAKS = (
+    ('com.visualstudio.code', 'Code'),
+    ('com.visualstudio.code.insiders', 'Code - Insiders'),
+    ('com.vscodium.codium', 'VSCodium'),
+)
 
 
 def candidates(home=None, system=None, env=None):
@@ -22,16 +37,17 @@ def candidates(home=None, system=None, env=None):
     users = []
     if env.get('VSCODE_PORTABLE'):
         users.append(Path(env['VSCODE_PORTABLE']) / 'user-data/User')
-    for executable in ('code', 'code-insiders'):
+    for executable in EXECUTABLES:
         location = shutil.which(executable)
         if not location:
             continue
         binary = Path(location).resolve()
         if system == 'Darwin':
-            app = next((p for p in binary.parents if p.suffix == '.app'), None)
-            if app:
-                folder = 'code-insiders-portable-data' if executable.endswith('insiders') else 'code-portable-data'
-                users.append(app.parent / folder / 'user-data/User')
+            if executable in ('code', 'code-insiders'):
+                app = next((p for p in binary.parents if p.suffix == '.app'), None)
+                if app:
+                    folder = 'code-insiders-portable-data' if executable.endswith('insiders') else 'code-portable-data'
+                    users.append(app.parent / folder / 'user-data/User')
         else:
             root = binary.parent.parent if binary.parent.name == 'bin' else binary.parent
             users.append(root / 'data/user-data/User')
@@ -41,17 +57,16 @@ def candidates(home=None, system=None, env=None):
         base = Path(env.get('APPDATA', str(home / 'AppData/Roaming')))
     else:
         base = Path(env.get('XDG_CONFIG_HOME', str(home / '.config')))
-    users.extend(base / name / 'User' for name in ('Code', 'Code - Insiders'))
+    users.extend(base / name / 'User' for name in EDITORS)
     if system == 'Linux':
-        users.extend(home / '.var/app' / app / 'config/Code/User'
-                     for app in ('com.visualstudio.code', 'com.visualstudio.code.insiders'))
-    users.extend(home / name / 'data/User' for name in ('.vscode-server', '.vscode-server-insiders'))
+        users.extend(home / '.var/app' / app / 'config' / folder / 'User' for app, folder in FLATPAKS)
+    users.extend(home / name / 'data/User' for name in SERVERS)
     if system == 'Linux' and env.get('WSL_DISTRO_NAME') and shutil.which('cmd.exe') and shutil.which('wslpath'):
         try:
             win = subprocess.check_output(['cmd.exe', '/c', 'echo', '%APPDATA%'], text=True, timeout=5).strip()
             if re.match(r'^[A-Za-z]:\\', win):
                 mounted = subprocess.check_output(['wslpath', '-u', win], text=True, timeout=5).strip()
-                users.extend(Path(mounted) / name / 'User' for name in ('Code', 'Code - Insiders'))
+                users.extend(Path(mounted) / name / 'User' for name in EDITORS)
         except (OSError, subprocess.SubprocessError):
             pass
     result = []
@@ -64,6 +79,61 @@ def candidates(home=None, system=None, env=None):
     return list(dict.fromkeys(path.resolve() for path in result))
 
 
+def _prompt_paths(paths, allow_multi=False):
+    if paths:
+        print('检测到以下可安装路径，请选择安装位置：')
+        for index, path in enumerate(paths, 1):
+            print(str(index) + '. ' + str(path))
+        if allow_multi and len(paths) > 1:
+            print('a. 全部安装')
+        print('0. 输入自定义 snippets 目录')
+        prompt = ('输入编号（支持空格/逗号多选，直接回车默认选 1）：'
+                  if allow_multi and len(paths) > 1 else '输入编号（直接回车默认选 1）：')
+        while True:
+            choice = input(prompt).strip()
+            if not choice:
+                return [paths[0]]
+            if choice == '0':
+                break
+            if allow_multi and len(paths) > 1 and choice.lower() in ('a', 'all'):
+                return list(paths)
+            tokens = [t for t in re.split(r'[\s,，]+', choice) if t]
+            if not allow_multi and len(tokens) > 1:
+                print('请输入列表中的单个编号。')
+                continue
+            if tokens and all(t.isascii() and t.isdecimal() and 1 <= int(t) <= len(paths) for t in tokens):
+                chosen = list(dict.fromkeys(paths[int(t) - 1] for t in tokens))
+                return chosen
+            print('请输入列表中的编号。')
+    else:
+        print('未找到编辑器用户配置，请先启动一次编辑器，或输入自定义 snippets 目录。')
+    directory = input('snippets 目录（留空取消）：').strip()
+    if not directory:
+        raise ValueError('未指定安装目录，已取消')
+    return [Path(directory).expanduser().resolve()]
+
+
+def select(directory=None, user_data=None, paths=None, install_all=False):
+    if sum(bool(x) for x in (directory, user_data, install_all)) > 1:
+        raise ValueError('SNIPPETS_DIR、VSCODE_USER_DATA 与 --all 只能配置一个')
+    if directory:
+        return [Path(directory).expanduser().resolve()]
+    if user_data:
+        return [(Path(user_data).expanduser() / 'User/snippets').resolve()]
+    paths = candidates() if paths is None else paths
+    if install_all:
+        if not paths:
+            raise ValueError('未找到编辑器用户配置。请启动一次编辑器，或指定 SNIPPETS_DIR / --dir。')
+        return list(paths)
+    if not sys.stdin.isatty():
+        if len(paths) == 1:
+            return [paths[0]]
+        if not paths:
+            raise ValueError('未找到编辑器用户配置。请启动一次编辑器，或指定 SNIPPETS_DIR / --dir。')
+        raise ValueError('找到多个编辑器配置，请指定 SNIPPETS_DIR / --dir：\n' + '\n'.join(map(str, paths)))
+    return _prompt_paths(paths, allow_multi=True)
+
+
 def locate(directory=None, user_data=None, paths=None):
     if directory and user_data:
         raise ValueError('SNIPPETS_DIR 和 VSCODE_USER_DATA 只能配置一个')
@@ -72,30 +142,13 @@ def locate(directory=None, user_data=None, paths=None):
     if user_data:
         return (Path(user_data).expanduser() / 'User/snippets').resolve()
     paths = candidates() if paths is None else paths
-    if len(paths) == 1:
-        return paths[0]
     if not sys.stdin.isatty():
+        if len(paths) == 1:
+            return paths[0]
         if not paths:
-            raise ValueError('未找到 VS Code 用户配置。请启动一次 VS Code，或指定 SNIPPETS_DIR / --dir。')
-        raise ValueError('找到多个 VS Code 配置，请指定 SNIPPETS_DIR / --dir：\n' + '\n'.join(map(str, paths)))
-    if paths:
-        print('找到多个 VS Code 配置，请选择安装位置：')
-        for index, path in enumerate(paths, 1):
-            print(str(index) + '. ' + str(path))
-        print('0. 输入自定义 snippets 目录')
-        while True:
-            choice = input('输入编号：').strip()
-            if choice == '0':
-                break
-            if choice.isascii() and choice.isdecimal() and 1 <= int(choice) <= len(paths):
-                return paths[int(choice) - 1]
-            print('请输入列表中的编号。')
-    else:
-        print('未找到 VS Code 用户配置，请先启动一次 VS Code，或输入自定义 snippets 目录。')
-    directory = input('snippets 目录（留空取消）：').strip()
-    if not directory:
-        raise ValueError('未指定安装目录，已取消')
-    return Path(directory).expanduser().resolve()
+            raise ValueError('未找到编辑器用户配置。请启动一次编辑器，或指定 SNIPPETS_DIR / --dir。')
+        raise ValueError('找到多个编辑器配置，请指定 SNIPPETS_DIR / --dir：\n' + '\n'.join(map(str, paths)))
+    return _prompt_paths(paths, allow_multi=False)[0]
 
 
 def prefixes(entry):
@@ -200,17 +253,21 @@ def main(data, names, filename):
     parser = argparse.ArgumentParser(description='安装内置的 ACM Templates snippets（Python 3.9+，无需联网）')
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--dir', help='指定 snippets 目录')
-    group.add_argument('--user-data-dir', help='指定 VS Code 用户数据目录')
+    group.add_argument('--user-data-dir', help='指定编辑器用户数据目录')
+    group.add_argument('--all', action='store_true', help='安装到检测到的全部编辑器目录')
     args = parser.parse_args()
     try:
-        directory = locate(args.dir, args.user_data_dir)
-        result = install(directory, data, names, filename, migrate=True)
-        print('安装位置：' + result['installed'])
-        if result.get('backup'):
-            print('备份位置：' + result['backup'])
-        if result.get('migrated'):
-            print('已备份迁移：' + '、'.join(result['migrated']))
-        print(str(result['templates']) + ' 个模板已安装' if result['changed'] else '模板内容相同，无需写入')
+        directories = select(args.dir, args.user_data_dir, install_all=args.all)
+        for directory in directories:
+            plan(directory, data, names, filename)
+        for directory in directories:
+            result = install(directory, data, names, filename, migrate=True)
+            print('安装位置：' + result['installed'])
+            if result.get('backup'):
+                print('备份位置：' + result['backup'])
+            if result.get('migrated'):
+                print('已备份迁移：' + '、'.join(result['migrated']))
+            print(str(result['templates']) + ' 个模板已安装' if result['changed'] else '模板内容相同，无需写入')
         print('在 C++ 文件中输入 _T_模块名，选择补全项插入模板。')
         return 0
     except (OSError, ValueError, EOFError) as exc:
