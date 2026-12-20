@@ -37,6 +37,23 @@ Series<T> power(Series<T> a,long long exponent,int m){
     for(;exponent;exponent>>=1){if(exponent&1)result=naiveProduct(result,a,m);a=naiveProduct(a,a,m);}
     return result;
 }
+template<class T>
+std::pair<Series<T>, Series<T>> naiveDivMod(Series<T> a, Series<T> b) {
+    while (!b.empty() && b.back() == T(0)) b.pop_back();
+    while (!a.empty() && a.back() == T(0)) a.pop_back();
+    if (a.size() < b.size()) return {{}, a};
+    int qn = int(a.size() - b.size()) + 1;
+    Series<T> q(qn);
+    T ib = b.back().inv();
+    for (int i = qn - 1; i >= 0; --i) {
+        T c = a[i + b.size() - 1] * ib;
+        q[i] = c;
+        for (std::size_t j = 0; j < b.size(); ++j) a[i + j] -= c * b[j];
+    }
+    a.resize(b.size() - 1);
+    while (!a.empty() && a.back() == T(0)) a.pop_back();
+    return {q, a};
+}
 template<class Poly>
 void verifySeries(int m){
     using T=typename Poly::value_type;
@@ -44,7 +61,16 @@ void verifySeries(int m){
     for(auto& x:a)x=randomInt(-50,50);
     for(auto& x:b)x=randomInt(-50,50);
     CHECK(a*b==naiveProduct<T>(a,b));
+    CHECK(a*a==naiveProduct<T>(a,a));
     if(!m){CHECK(a.integr()==Series<T>{0});CHECK(a.inv().empty());CHECK(a.ln().empty());CHECK(a.exp().empty());CHECK(a.power(0).empty());CHECK(a.sqrt().empty());return;}
+    {
+        int mb = std::max(1, m / 2);
+        Poly d(b.begin(), b.begin() + mb);
+        d.back() = randomInt(1, 50);
+        auto [q, r] = divMod(a, d);
+        auto [eq, er] = naiveDivMod<T>(a, d);
+        CHECK(q == eq && r == er && (a / d) == eq && (a % d) == er);
+    }
     a[0]=randomInt(1,50);
     auto inv=a.inv(m);CHECK(inv==inverse<T>(a,m));
     CHECK(naiveProduct<T>(a,inv,m)==Poly{1}.mod(m));
@@ -65,8 +91,16 @@ void verifySeries(int m){
     CHECK(a.mulxk(5).divxk(5)==a);CHECK(a.divxk(m).empty());
 }
 int coreCases(){
-    for(int m:{0,1,2,3,7,31,32,63,64,127,128,129,257})verifySeries<Poly>(m);
+    for(int m:{0,1,2,3,7,31,32,63,64,127,128,129,257,513})verifySeries<Poly>(m);
     for(int i=0;i<4;++i)verifySeries<Poly>(randomInt(1,100));
+    {
+        auto [q0, r0] = divMod(Poly{0, 0}, Poly{3, 0});
+        CHECK(q0.empty() && r0.empty());
+        auto [q1, r1] = divMod(Poly{5, 7, 0}, Poly{1, 2, 3, 0});
+        CHECK(q1.empty() && r1 == Poly({5, 7}));
+        auto [q2, r2] = divMod(Poly{6, 9, 12}, Poly{3});
+        CHECK(q2 == Poly({2, 3, 4}) && r2.empty());
+    }
     for(int n:{0,1,2,4,256,1024,16}){
         Poly a(n);for(auto& x:a)x=randomInt(-50,50);auto original=a;dft(a);idft(a);CHECK(a==original);
     }

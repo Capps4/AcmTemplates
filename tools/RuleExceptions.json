@@ -1070,7 +1070,7 @@
     },
     {
       "id": "src/core/Math/NumberTheoreticTransform/code.hpp:R04:canTransform",
-      "fingerprint": "f5281ea31a0b6aaae13172d51935916bf849119a1c26987cf6ea4a89dcc69b5e",
+      "fingerprint": "d59628033ff7343fe632fa561da156bff338544c81daf08fd93789c2a4768fe1",
       "reason": "canTransform 是本文件使用的既有公共接口/公开字段或跨模块协议；保留调用兼容，接口改名需另行确认。"
     },
     {
@@ -1085,8 +1085,8 @@
     },
     {
       "id": "src/core/Math/NumberTheoreticTransform/code.hpp:R04:power",
-      "fingerprint": "6b07e32bce75b445236a3621d5765b3a947aede7c3d0a4d065a51abf559817f5",
-      "reason": "Z 的公开模幂及 Poly 的公开形式幂；root() 验证原根质因子条件，initW() 构造单位根，系数直接使用 Z。"
+      "fingerprint": "72c7b6b211cbab09d8f7af9945024a2ec8807bab5c9c420f0174754a30370e36",
+      "reason": "Z 的公开模幂及 Poly 的公开形式幂；root() 验证原根质因子条件，init()/initW() 构造单位根，系数直接使用 Z。"
     },
     {
       "id": "src/core/Math/NumberTheoreticTransform/code.hpp:R04:vector",
@@ -1110,12 +1110,12 @@
     },
     {
       "id": "src/core/Math/NumberTheoreticTransform/code.hpp:R04:deriv",
-      "fingerprint": "01a4449617d63e12a6fc55e5b8800ff6e690f536d865981d5896df44b8ca53b1",
+      "fingerprint": "72e25d0baae2c036374a17e4716899cf9797a634ebf22fca2b27222ffa3f8c01",
       "reason": "公开多项式求导运算。"
     },
     {
       "id": "src/core/Math/NumberTheoreticTransform/code.hpp:R04:integr",
-      "fingerprint": "916fc442be7ac23c4d32aa8b425bdd63fe73916b6cc1b6a80e5b2ec990efe925",
+      "fingerprint": "9c9c98b8c883d477373163db3d8006bb2845f9154a6f9309d5e0832fbc7afd87",
       "reason": "公开多项式积分运算。"
     },
     {
@@ -2577,6 +2577,16 @@
       "id": "src/core/DataStructures/Map/HashMap/code.hpp:R04:xbf58476d1ce4e5b9ULL",
       "fingerprint": "aac8d305cee9b9df8ae3c6b62431f65e61926adedc1be06f690abdfe8b5502d0",
       "reason": "SplitMix64 标准 64 位乘法混合常量（十六进制字面量后缀被正则识别为标识符）。"
+    },
+    {
+      "id": "src/core/Math/NumberTheoreticTransform/code.hpp:R04:divMod",
+      "fingerprint": "6ff58178cea2d1227e2d112f122e983358b516fedd7283b9ec53e5a4d3f2f4bc",
+      "reason": "divMod 是 Poly 新增的公开多项式带余除法接口，语义与商余成对返回契约清晰对应。"
+    },
+    {
+      "id": "src/core/Math/NumberTheoreticTransform/code.hpp:R04:second",
+      "fingerprint": "ef7aac77724b33ee8ed2a79bb57d3a70049ea506e7b862fbb06cd20a83f6ae8f",
+      "reason": "std::pair::second 为标准库成员名，用于从 divMod 返回的商余对中提取余多项式。"
     }
   ]
 }
