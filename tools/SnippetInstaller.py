@@ -29,7 +29,37 @@ FLATPAKS = (
 )
 
 
-def candidates(home=None, system=None, env=None):
+def _mnt_users(mnt):
+    result = []
+    try:
+        if not mnt.is_dir():
+            return result
+        drives = sorted(p for p in mnt.iterdir()
+                        if len(p.name) == 1 and p.name.isascii() and p.name.isalpha())
+    except OSError:
+        return result
+    skip = {'all users', 'default', 'default user', 'public'}
+    for drive in drives:
+        users_dir = drive / 'Users'
+        try:
+            if not users_dir.is_dir():
+                continue
+            entries = sorted(users_dir.iterdir())
+        except OSError:
+            continue
+        for entry in entries:
+            if entry.name.lower() in skip:
+                continue
+            try:
+                roaming = entry / 'AppData/Roaming'
+                if roaming.is_dir():
+                    result.extend(roaming / name / 'User' for name in EDITORS)
+            except OSError:
+                continue
+    return result
+
+
+def candidates(home=None, system=None, env=None, mnt=None):
     """Find user configurations even before their snippets folder is created."""
     home = Path.home() if home is None else Path(home)
     system = platform.system() if system is None else system
@@ -41,7 +71,10 @@ def candidates(home=None, system=None, env=None):
         location = shutil.which(executable)
         if not location:
             continue
-        binary = Path(location).resolve()
+        try:
+            binary = Path(location).resolve()
+        except OSError:
+            continue
         if system == 'Darwin':
             if executable in ('code', 'code-insiders'):
                 app = next((p for p in binary.parents if p.suffix == '.app'), None)
@@ -61,22 +94,29 @@ def candidates(home=None, system=None, env=None):
     if system == 'Linux':
         users.extend(home / '.var/app' / app / 'config' / folder / 'User' for app, folder in FLATPAKS)
     users.extend(home / name / 'data/User' for name in SERVERS)
-    if system == 'Linux' and env.get('WSL_DISTRO_NAME') and shutil.which('cmd.exe') and shutil.which('wslpath'):
-        try:
-            win = subprocess.check_output(['cmd.exe', '/c', 'echo', '%APPDATA%'], text=True, timeout=5).strip()
-            if re.match(r'^[A-Za-z]:\\', win):
-                mounted = subprocess.check_output(['wslpath', '-u', win], text=True, timeout=5).strip()
-                users.extend(Path(mounted) / name / 'User' for name in EDITORS)
-        except (OSError, subprocess.SubprocessError):
-            pass
+    if system == 'Linux':
+        if (env.get('WSL_DISTRO_NAME') or env.get('WSL_INTEROP')) and shutil.which('cmd.exe') and shutil.which('wslpath'):
+            try:
+                win = subprocess.check_output(['cmd.exe', '/c', 'echo', '%APPDATA%'], text=True, timeout=5).strip()
+                if re.match(r'^[A-Za-z]:\\', win):
+                    mounted = subprocess.check_output(['wslpath', '-u', win], text=True, timeout=5).strip()
+                    users.extend(Path(mounted) / name / 'User' for name in EDITORS)
+            except (OSError, subprocess.SubprocessError):
+                pass
+        users.extend(_mnt_users(Path('/mnt') if mnt is None else Path(mnt)))
     result = []
     for user in users:
-        if user.is_dir():
-            result.append(user / 'snippets')
-            profiles = user / 'profiles'
-            if profiles.is_dir():
-                result.extend(p / 'snippets' for p in sorted(profiles.iterdir()) if p.is_dir())
-    return list(dict.fromkeys(path.resolve() for path in result))
+        try:
+            if user.is_dir():
+                result.append((user / 'snippets').resolve())
+                profiles = user / 'profiles'
+                if profiles.is_dir():
+                    for p in sorted(profiles.iterdir()):
+                        if p.is_dir():
+                            result.append((p / 'snippets').resolve())
+        except OSError:
+            continue
+    return list(dict.fromkeys(result))
 
 
 def _prompt_paths(paths, allow_multi=False):

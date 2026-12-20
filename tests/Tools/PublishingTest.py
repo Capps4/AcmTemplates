@@ -238,6 +238,27 @@ class FetcherTest(unittest.TestCase):
             codium = home / '.var/app/com.vscodium.codium/config/VSCodium/User'
             codium.mkdir(parents=True)
             self.assertIn((codium / 'snippets').resolve(), Fetcher.candidates(home, 'Linux', {}))
+
+    def test_wsl_mnt_windows_editors_and_profiles(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / 'home'
+            mnt = Path(tmp) / 'mnt'
+            linux_server = home / '.vscode-server/data/User'
+            win_code = mnt / 'c/Users/9600x/AppData/Roaming/Code/User'
+            win_cursor = mnt / 'c/Users/9600x/AppData/Roaming/Cursor/User'
+            win_trae_prof = mnt / 'd/Users/dev/AppData/Roaming/Trae CN/User/profiles/p1'
+            win_public = mnt / 'c/Users/Public/AppData/Roaming/Code/User'
+            non_drive = mnt / 'wsl/Users/foo/AppData/Roaming/Code/User'
+            for d in (linux_server, win_code, win_cursor, win_trae_prof, win_public, non_drive):
+                d.mkdir(parents=True)
+            paths = Fetcher.candidates(home, 'Linux', {}, mnt=mnt)
+            self.assertIn((linux_server / 'snippets').resolve(), paths)
+            self.assertIn((win_code / 'snippets').resolve(), paths)
+            self.assertIn((win_cursor / 'snippets').resolve(), paths)
+            self.assertIn((win_trae_prof.parent.parent / 'snippets').resolve(), paths)
+            self.assertIn((win_trae_prof / 'snippets').resolve(), paths)
+            self.assertNotIn((win_public / 'snippets').resolve(), paths)
+            self.assertNotIn((non_drive / 'snippets').resolve(), paths)
         with patch.object(SnippetInstaller.sys.stdin, 'isatty', return_value=True), contextlib.redirect_stdout(io.StringIO()):
             with patch('builtins.input', return_value='3, 1 3'):
                 self.assertEqual(SnippetInstaller.select(paths=[Path('/a'), Path('/b'), Path('/c')]), [Path('/c'), Path('/a')])
