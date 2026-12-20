@@ -10,8 +10,60 @@ from tools.SnippetInstaller import OWNER, candidates, load, prefixes, shutil
 from tools import ROOT, MANIFEST, SNIPPETS_FILE as FILENAME, CACHE
 
 
+STARTERS = {
+    'Main': {
+        'prefix': '_T_',
+        'body': [
+            '#include <bits/stdc++.h>',
+            '',
+            'using i64 = long long;',
+            '',
+            'int main() {',
+            '    std::ios::sync_with_stdio(false);',
+            '    std::cin.tie(nullptr);',
+            '',
+            '    $0',
+            '',
+            '    return 0;',
+            '}',
+        ],
+    },
+    'MainCase': {
+        'prefix': '_T_case',
+        'body': [
+            '#include <bits/stdc++.h>',
+            '',
+            'using i64 = long long;',
+            '',
+            'void solve() {',
+            '    $0',
+            '',
+            '    return;',
+            '}',
+            '',
+            'int main() {',
+            '    std::ios::sync_with_stdio(false);',
+            '    std::cin.tie(nullptr);',
+            '',
+            '    int t;',
+            '    std::cin >> t;',
+            '',
+            '    while (t--) {',
+            '        solve();',
+            '    }',
+            '',
+            '    return 0;',
+            '}',
+        ],
+    },
+}
+
+
 def snippets():
     result = {}
+    for key, item in STARTERS.items():
+        result[key] = {'scope': 'cpp', 'prefix': item['prefix'],
+                       'body': list(item['body']), 'description': OWNER + key}
     for key, item in catalog(collection='core').items():
         prefixes = item['prefixes']
         # TextMate escaping first; JSON escaping is handled by json.dumps.

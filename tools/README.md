@@ -59,7 +59,7 @@ ctl update --local
 
 自动查找 macOS、Windows、Linux 的默认 VS Code / Insiders 用户配置、Profiles、便携版与 VS Code Server；WSL 中也会尝试寻找 Windows 配置。snippets 目录尚未创建时会按需创建。交互终端遇到多个候选时输入编号选择；找不到时可输入自定义目录。非交互环境会列出提示，需在 init 中指定 `SNIPPETS_DIR` 或 `VSCODE_USER_DATA`。
 
-只为 core 维护 `acm-templates.code-snippets`，个人 snippets 和 `init_`、`init_case` 保留。重复前缀或无法解析的文件会阻止安装。旧模板迁移及受管理文件更新前备份到 `.cache/snippet-backups/`。
+只为 core 维护 `acm-templates.code-snippets`（内置默认主函数 `_T_`、多测 `_T_case` 及全部 core 算法模板）；个人 snippets 保留，旧版 `TemplateFetcher` 生成的 `init_`、`init_case` 会在备份后平滑迁移合并。重复前缀或无法解析的文件会阻止安装。旧模板迁移及受管理文件更新前备份到 `.cache/snippet-backups/`。
 
 在 C++ 编辑器输入 `_T_模块名`。兼容前缀由 Manifest 的 `prefixes` 配置；旧文件名由 `aliases` 配置。迁入 extra 的原 core 模块保留 `legacySnippets` 历史标记，只用于识别和备份旧文件，不生成 extra Snippet；extra 新导入模块不进入历史删除范围。
 Snippets 只包含模板正文，前置模板按清单和模块 README 插入。

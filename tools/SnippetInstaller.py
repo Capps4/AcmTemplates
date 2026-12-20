@@ -212,11 +212,19 @@ def load(path):
     return value
 
 
+LEGACY_STARTERS = {'init_': '_T_', 'init_case': '_T_case'}
+
+
 def legacy(path, data, names):
-    if path.stem not in names or set(data) != {'Print to console'}:
+    if set(data) != {'Print to console'}:
         return False
+    expected = LEGACY_STARTERS.get(path.stem)
+    if expected is None:
+        if path.stem not in names:
+            return False
+        expected = '_T_' + path.stem
     entry = data['Print to console']
-    return (entry.get('prefix') == '_T_' + path.stem and entry.get('scope') == 'cpp'
+    return (entry.get('prefix') == expected and entry.get('scope') == 'cpp'
             and entry.get('description') == 'Log output to console'
             and isinstance(entry.get('body'), list)
             and all(isinstance(line, str) for line in entry['body']))
@@ -308,7 +316,7 @@ def main(data, names, filename):
             if result.get('migrated'):
                 print('已备份迁移：' + '、'.join(result['migrated']))
             print(str(result['templates']) + ' 个模板已安装' if result['changed'] else '模板内容相同，无需写入')
-        print('在 C++ 文件中输入 _T_模块名，选择补全项插入模板。')
+        print('在 C++ 文件中输入 _T_（默认模板）、_T_case（多测模板）或 _T_模块名，选择补全项插入模板。')
         return 0
     except (OSError, ValueError, EOFError) as exc:
         print('安装失败：' + str(exc), file=sys.stderr)

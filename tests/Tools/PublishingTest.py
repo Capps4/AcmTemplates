@@ -160,15 +160,18 @@ class LibraryTest(unittest.TestCase):
 class FetcherTest(unittest.TestCase):
     def test_all_snippet_roundtrips(self):
         data = json.loads(json.dumps(Fetcher.snippets()))
-        self.assertEqual(set(data), set(Catalog.catalog(collection='core')))
-        for key, entry in data.items():
+        self.assertEqual(set(data), set(Fetcher.STARTERS) | set(Catalog.catalog(collection='core')))
+        self.assertEqual(data['Main']['prefix'], '_T_')
+        self.assertEqual(data['MainCase']['prefix'], '_T_case')
+        self.assertIn('    $0', data['Main']['body'])
+        self.assertIn('    $0', data['MainCase']['body'])
+        for key, item in Catalog.catalog(collection='core').items():
+            entry = data[key]
             body = '\n'.join(entry['body'][:-1]) + '\n'
             raw = re.sub(r'\\([\\$}])', r'\1', body)
-            self.assertEqual(raw, Catalog.code_of(Catalog.catalog()[key]['path']))
+            self.assertEqual(raw, Catalog.code_of(item['path']))
             self.assertEqual(entry['body'][-1], '$0')
-        self.assertNotIn('_T_', [v['prefix'] for v in data.values()])
-        for key, item in Catalog.catalog(collection='core').items():
-            self.assertEqual(Fetcher.prefixes(data[key]), item['prefixes'])
+            self.assertEqual(Fetcher.prefixes(entry), item['prefixes'])
 
     def test_platform_paths(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -294,21 +297,34 @@ class FetcherTest(unittest.TestCase):
     def test_legacy_migration_preserves_personal_and_is_idempotent(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(Fetcher, 'CACHE', Path(tmp) / 'repo/.cache'):
             dest = Path(tmp) / 'snippets';dest.mkdir()
-            personal = dest / 'init_.code-snippets'
-            original = '{"main":{"prefix":"_T_","body":["int main() {}"]}}'
+            personal = dest / 'personal.code-snippets'
+            original = '{"mine":{"prefix":"_T_custom_personal","body":["int main() {}"]}}'
             personal.write_text(original)
             name = next(iter(Catalog.catalog().values()))['name']
             old = dest / (name + '.code-snippets')
             entry = {'Print to console': {'prefix': '_T_' + name, 'scope': 'cpp',
                      'description': 'Log output to console', 'body': ['old', '$0']}}
             old.write_text(json.dumps(entry));old_text = old.read_text()
-            self.assertEqual(Fetcher.plan(dest), [old])
+            old_init = dest / 'init_.code-snippets'
+            old_init.write_text(json.dumps({'Print to console': {'prefix': '_T_', 'scope': 'cpp',
+                                            'description': 'Log output to console', 'body': ['int main() {}']}}))
+            old_case = dest / 'init_case.code-snippets'
+            old_case.write_text(json.dumps({'Print to console': {'prefix': '_T_case', 'scope': 'cpp',
+                                            'description': 'Log output to console', 'body': ['void solve() {}']}}))
+            self.assertEqual(Fetcher.plan(dest), sorted([old, old_init, old_case]))
             with self.assertRaisesRegex(ValueError, '旧模板'):
                 Fetcher.install(dest)
             result = Fetcher.install(dest, migrate=True)
-            self.assertFalse(old.exists());self.assertEqual(personal.read_text(), original)
+            self.assertFalse(old.exists());self.assertFalse(old_init.exists());self.assertFalse(old_case.exists())
+            self.assertEqual(personal.read_text(), original)
             self.assertEqual((Path(result['backup']) / old.name).read_text(), old_text)
+            self.assertTrue((Path(result['backup']) / old_init.name).exists())
+            self.assertTrue((Path(result['backup']) / old_case.name).exists())
             self.assertFalse(Fetcher.install(dest)['changed'])
+            # User-authored init_.code-snippets with custom entry name must still be treated as conflict.
+            (dest / 'init_.code-snippets').write_text('{"main":{"prefix":"_T_","body":["int main() {}"]}}')
+            with self.assertRaisesRegex(ValueError, '重复前缀'):
+                Fetcher.plan(dest)
 
     def test_unknown_conflict_and_unowned_target_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -418,7 +434,7 @@ class PublishTest(unittest.TestCase):
         with patch('tools.Yuque.read_token', return_value=None):
             with self.assertRaisesRegex(YuqueError, 'Token'):
                 YuqueClient()
-            self.assertEqual(set(Fetcher.snippets()), set(Catalog.catalog(collection='core')))
+            self.assertEqual(set(Fetcher.snippets()), set(Fetcher.STARTERS) | set(Catalog.catalog(collection='core')))
             self.assertEqual(Library.build()['provenance']['templates'], len(Catalog.catalog(collection='core')))
 
     def test_token_redacted_on_auth_failure(self):

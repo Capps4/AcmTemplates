@@ -67,7 +67,9 @@ class CollectionTest(unittest.TestCase):
 
     def test_installer_contains_core_only_and_removes_migrated_legacy_names(self):
         snippets = Fetcher.snippets()
-        self.assertEqual(set(snippets), set(Catalog.catalog(collection='core')))
+        self.assertEqual(set(snippets), set(Fetcher.STARTERS) | set(Catalog.catalog(collection='core')))
+        self.assertEqual(snippets['Main']['prefix'], '_T_')
+        self.assertEqual(snippets['MainCase']['prefix'], '_T_case')
         self.assertIn('Geo3', Fetcher.legacy_names())
         self.assertNotIn('LiChaoTree', Fetcher.legacy_names())
         script = Fetcher.standalone()
@@ -75,6 +77,8 @@ class CollectionTest(unittest.TestCase):
         exec(compile(script['code'], '<copied-installer>', 'exec'), namespace)
         payload = json.loads(zlib.decompress(base64.b64decode(namespace['PAYLOAD'])))
         self.assertEqual(payload['snippets'], snippets)
+        self.assertIn('Main', payload['snippets'])
+        self.assertIn('MainCase', payload['snippets'])
         self.assertNotIn('Geo3', payload['snippets'])
         self.assertIn('Geo3', payload['legacyNames'])
         self.assertTrue(all('/extra/' not in str(p) for p in script['sources']))
