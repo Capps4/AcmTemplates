@@ -1,5 +1,6 @@
 #include "../../../../../src/extra/Tree/CentroidDecomposition/code.hpp"
 #include "../../../../Support/BenchmarkSupport.hpp"
+#include "../../../../Support/TestStack.hpp"
 int main(int argc, char **argv) {
     BenchmarkInput input(argc, argv);
     const int n = input.n;
@@ -11,16 +12,18 @@ int main(int argc, char **argv) {
         g[i].push_back(p);
     }
     (void)random;
-    return measure(input, "chain / star; build and traversal", [&]() -> std::uint64_t {
-        CentroidDecomposition a(g);
-        benchmarkCheck(int(a.dfsOrder.size()) == n, "centroid traversal cardinality");
-        std::vector<bool> seen(n);
-        std::uint64_t checksum = 0;
-        for (int x : a.dfsOrder) {
-            benchmarkCheck(0 <= x and x < n and not seen[x], "centroid traversal permutation");
-            seen[x] = true;
-            checksum = benchmarkMix(checksum, x);
-        }
-        return checksum;
-    });
+    return withTestStack([&] {
+        CHECK(measure(input, "chain / star; build and traversal", [&]() -> std::uint64_t {
+            CentroidDecomposition a(g);
+            benchmarkCheck(int(a.dfsOrder.size()) == n, "centroid traversal cardinality");
+            std::vector<bool> seen(n);
+            std::uint64_t checksum = 0;
+            for (int x : a.dfsOrder) {
+                benchmarkCheck(0 <= x and x < n and not seen[x], "centroid traversal permutation");
+                seen[x] = true;
+                checksum = benchmarkMix(checksum, x);
+            }
+            return checksum;
+        }) == 0);
+    }, false);
 }

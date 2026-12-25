@@ -5,7 +5,7 @@
   "reviews": [
     {
       "id": "src/extra/Tree/CentroidDecomposition/code.hpp:R04:dfsOrder",
-      "fingerprint": "b23d74a77a77748e8410b7fad4b96e59286618cf5d6644b26e6d0efd8de562c0",
+      "fingerprint": "a43fd9423470b7e00c5b3ad4f13620cde738934b3be99d06e34c697670d21541",
       "reason": "dfsOrder 是本文件使用的既有公共接口/公开字段或跨模块协议；保留调用兼容，接口改名需另行确认。"
     },
     {
@@ -1355,17 +1355,17 @@
     },
     {
       "id": "src/core/Graph/Trees/Tree/code.hpp:R04:enter",
-      "fingerprint": "a300c9c88bcde5cb27940133f6265ca50a474b3b62a8f3c54c118b9770b37ee2",
+      "fingerprint": "220d3d14d46283599b72eee30670b42986ba8f0ad2e2b5ba765fa76540cef0ce",
       "reason": "用户确认的遍历公开钩子；在处理孩子前接收父节点 pt 与当前入边，根使用 int 占位边。"
     },
     {
       "id": "src/core/Graph/Trees/Tree/code.hpp:R04:leave",
-      "fingerprint": "5a0f2669b242ba2c8b92345fcbc50a16ff55e7521b0cc7459bb43b5a910b9daa",
+      "fingerprint": "f1d1fd4b351ddef4e83be30f5da09898c08199e611140bd0e5046f922dbcffb7",
       "reason": "用户确认的遍历公开钩子；孩子处理完成后接收原入边，替代原 afterChild；Heavy 仅重排自身已完成的邻接表。"
     },
     {
       "id": "src/core/Graph/Trees/Tree/code.hpp:R04:stageIndex",
-      "fingerprint": "84a6ef12e9fa47e8242541130fb189732864702136c250e4688c2e06f66f0eb8",
+      "fingerprint": "ac3b71a6fdef374016d77a99610667e33237eae02d1aafdece7677abe356fd9a",
       "reason": "既有模板 的属性阶段查询协议，防止依赖次序错误。"
     },
     {
@@ -1405,7 +1405,7 @@
     },
     {
       "id": "src/core/Graph/Trees/Tree/code.hpp:R04:passCount",
-      "fingerprint": "8802e0adc7e89b86678de877ccf45b77ceaf8d240c525d3acf8084ebdc185630",
+      "fingerprint": "af0fd9cc771071710db823ac57283e821310e4eb0f5acbd614da6d47156c49d9",
       "reason": "passCount 是本文件使用的既有公共接口/公开字段或跨模块协议；保留调用兼容，接口改名需另行确认。"
     },
     {
@@ -2415,7 +2415,7 @@
     },
     {
       "id": "src/core/Graph/Trees/Tree/code.hpp:R04:endOf",
-      "fingerprint": "4f9a0ebab515b14972153cb9b4a0e60ac360ff760533f778cd28275e05662bc7",
+      "fingerprint": "8bfac2501e64ec4bf4fb73c3a24c9168e95da8b06993421019e0fd236de7c73e",
       "reason": "用户指定的通用边端点访问接口，支持 int/pair 与自定义边 ADL；不能按内部短名改写。"
     },
     {

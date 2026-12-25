@@ -1,4 +1,5 @@
 #include "../../../../Support/CaseSupport.hpp"
+#include "../../../../Support/TestStack.hpp"
 #include "../../../../../src/extra/Tree/CentroidDecomposition/code.hpp"
 #include "../../../../Support/TestSupport.hpp"
 #include <algorithm>
@@ -103,28 +104,29 @@ int run() {
 }
 
 int main() {
-    runCase("CentroidDecomposition/oracle-and-contracts", [] { CHECK(coreCases() == 0); });
-    CHECK(boundary_cases::run() == 0);
-    runCase("CentroidDecomposition/deep-chain", [] {
-        const int n = 10000;
-        std::vector<std::vector<int>> g(n), cdt;
-        for (int x = 1; x < n; ++x) {
-            g[x].push_back(x - 1);
-            g[x - 1].push_back(x);
-        }
-        CentroidDecomposition a(g, &cdt);
-        CHECK(a.dfsOrder.size() == std::size_t(n));
-        CHECK(a.dfsOrder[0] == n / 2 - 1);
-        std::vector<int> dep(n);
-        int cnt = 0;
-        for (int x : a.dfsOrder)
-            for (int y : cdt[x]) {
-                CHECK(dep[y] == 0);
-                dep[y] = dep[x] + 1;
-                CHECK(dep[y] <= 14);
-                ++cnt;
+    return withTestStack([] {
+        runCase("CentroidDecomposition/oracle-and-contracts", [] { CHECK(coreCases() == 0); });
+        CHECK(boundary_cases::run() == 0);
+        runCase("CentroidDecomposition/deep-chain", [] {
+            const int n = 10000;
+            std::vector<std::vector<int>> g(n), cdt;
+            for (int x = 1; x < n; ++x) {
+                g[x].push_back(x - 1);
+                g[x - 1].push_back(x);
             }
-        CHECK(cnt == n - 1);
+            CentroidDecomposition a(g, &cdt);
+            CHECK(a.dfsOrder.size() == std::size_t(n));
+            CHECK(a.dfsOrder[0] == n / 2 - 1);
+            std::vector<int> dep(n);
+            int cnt = 0;
+            for (int x : a.dfsOrder)
+                for (int y : cdt[x]) {
+                    CHECK(dep[y] == 0);
+                    dep[y] = dep[x] + 1;
+                    CHECK(dep[y] <= 14);
+                    ++cnt;
+                }
+            CHECK(cnt == n - 1);
+        });
     });
-    return 0;
 }

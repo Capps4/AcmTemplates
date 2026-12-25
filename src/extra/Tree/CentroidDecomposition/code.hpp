@@ -3,6 +3,70 @@
 
 // SNIPPET BEGIN
 class CentroidDecomposition {
+    struct Run {
+        const std::vector<std::vector<int>> &adj;
+        std::vector<std::vector<int>> *cdt;
+        std::vector<int> &ord;
+        std::vector<char> seen, ban;
+        std::vector<int> siz;
+
+        Run(const std::vector<std::vector<int>> &g,
+            std::vector<std::vector<int>> *t,
+            std::vector<int> &out)
+            : adj(g), cdt(t), ord(out), seen(g.size()), ban(g.size()), siz(g.size()) {}
+
+        Run(const Run &) = delete;
+        Run &operator=(const Run &) = delete;
+
+        int size(int u, int p) {
+            seen[u] = 1;
+            int s = 1;
+            for (int v : adj[u]) {
+                assert(0 <= v and v < int(adj.size()));
+                if (v == p)
+                    continue;
+                assert(!seen[v]); // Input must be a forest.
+                s += size(v, u);
+            }
+            return s;
+        }
+
+        // First post-order node with s > tot / 2 is strictly a true centroid.
+        int dfs(int u, int tot, int fa, int p) {
+            int s = 1;
+            for (int v : adj[u]) {
+                if (v == p or ban[v])
+                    continue;
+                int res = dfs(v, tot, fa, u);
+                if (res == 0)
+                    return 0;
+                s += res;
+            }
+            if (s <= tot / 2) {
+                siz[u] = s;
+                return s;
+            }
+            ban[u] = 1;
+            ord.push_back(u);
+            if (cdt != nullptr and fa != -1)
+                (*cdt)[fa].push_back(u);
+            for (int v : adj[u]) {
+                if (ban[v])
+                    continue;
+                int nsz = v == p ? tot - s : siz[v];
+                if (nsz == 1) {
+                    ban[v] = 1;
+                    ord.push_back(v);
+                    if (cdt != nullptr)
+                        (*cdt)[u].push_back(v);
+                } else {
+                    dfs(v, nsz, u, -1);
+                }
+            }
+            return 0;
+        }
+    };
+
 public:
     std::vector<int> dfsOrder{};
 
@@ -12,58 +76,13 @@ public:
         assert(cdt != &adj);
         if (cdt != nullptr)
             cdt->assign(n, {});
-        std::vector<char> ban(n);
-        std::vector<int> fa(n), siz(n), mx(n), vs;
-        std::vector<std::pair<int, int>> q;
-        vs.reserve(n);
-        q.reserve(n);
         dfsOrder.reserve(n);
-        for (int root = 0; root < n; ++root) {
-            if (ban[root])
+        Run run(adj, cdt, dfsOrder);
+        for (int rt = 0; rt < n; ++rt) {
+            if (run.ban[rt])
                 continue;
-            q.emplace_back(root, -1);
-            while (!q.empty()) {
-                auto [s, p] = q.back();
-                q.pop_back();
-                vs.clear();
-                vs.push_back(s);
-                fa[s] = -1;
-                for (int i = 0; i < int(vs.size()); ++i) {
-                    int x = vs[i];
-                    siz[x] = 1;
-                    mx[x] = 0;
-                    for (int y : adj[x]) {
-                        assert(0 <= y and y < n);
-                        if (ban[y] or y == fa[x])
-                            continue;
-                        assert(vs.size() < adj.size()); // Input must be a forest.
-                        fa[y] = x;
-                        vs.push_back(y);
-                    }
-                }
-                int tot = int(vs.size()), rt = s;
-                if (tot > 2) {
-                    int half = tot >> 1;
-                    for (int i = tot - 1; i >= 0; --i) {
-                        int x = vs[i];
-                        if (mx[x] <= half and tot - siz[x] <= half)
-                            rt = x;
-                        int f = fa[x];
-                        if (f != -1) {
-                            siz[f] += siz[x];
-                            if (siz[x] > mx[f])
-                                mx[f] = siz[x];
-                        }
-                    }
-                }
-                ban[rt] = 1;
-                dfsOrder.push_back(rt);
-                if (cdt != nullptr and p != -1)
-                    (*cdt)[p].push_back(rt);
-                for (auto it = adj[rt].rbegin(); it != adj[rt].rend(); ++it)
-                    if (!ban[*it])
-                        q.emplace_back(*it, rt);
-            }
+            int tot = run.size(rt, -1);
+            run.dfs(rt, tot, -1, -1);
         }
     }
 };

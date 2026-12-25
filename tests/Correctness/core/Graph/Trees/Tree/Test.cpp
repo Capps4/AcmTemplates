@@ -184,7 +184,8 @@ struct Hook : _tree::TreeAttribute {
 void verifyAdded(std::vector<std::vector<int>> g) {
     if (g.empty()) {
         FullTree<int> t(g);
-        CHECK(t.n == 0 and t.root == -1);
+        LcaTree<int> lt(g);
+        CHECK(t.n == 0 and t.root == -1 and lt.n == 0 and lt.root == -1);
         return;
     }
     for (int root = 0; root < int(g.size()); ++root) {
@@ -198,13 +199,17 @@ void verifyAdded(std::vector<std::vector<int>> g) {
                     dep[y] = dep[q[i]] + 1;
                     q.push_back(y);
                 }
+        LcaTree<int> lt(adj, root);
+        CHECK(adj == g);
+        CHECK(lt.fa == fa and lt.dep == dep);
         FullTree<int> t(g, root);
         CHECK(t.fa == fa and t.dep == dep);
         for (int x = 0; x < n; ++x)
             for (int y = 0; y < n; ++y) {
                 int a = ancestor(x, y, fa, dep);
-                CHECK(t.getLca(x, y) == a);
+                CHECK(t.getLca(x, y) == a and lt.getLca(x, y) == a);
                 CHECK(t.dist(x, y) == dep[x] + dep[y] - 2 * dep[a]);
+                CHECK(lt.dist(x, y) == dep[x] + dep[y] - 2 * dep[a]);
             }
         checkVirtual(t, {0, n - 1, 0}, {root}, fa, dep);
     }

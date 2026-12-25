@@ -127,6 +127,46 @@ struct AttributeTop : TreeAttribute {
     }
 };
 
+struct AttributeSvLca : TreeAttribute {
+    std::vector<int> svd{}, svs{}, svp{};
+    int svt = 1;
+
+    static int high(int x) {
+        return 1 << (31 - __builtin_clz(static_cast<unsigned>(x | 1)));
+    }
+
+    void init(int n) {
+        svd.assign(n, 0);
+        svs.assign(n, 0);
+        svp.assign(2 * n + 2, -1);
+        svt = 1;
+    }
+
+    template <class Core, class Edge>
+    void enter(const Core&, int, const Edge& e) {
+        int x = endOf(e);
+        svd[x] = svt;
+        svp[svt] = x;
+        svt += 2;
+    }
+
+    template <class Core, class Edge>
+    void leave(const Core&, int pt, const Edge& e) {
+        int x = endOf(e);
+        int m = svt & -high(svd[x] ^ svt);
+        svs[x] = m;
+        svp[m] = pt;
+        if (pt == -1) {
+            for (int i = 1; i < svt; i += 2) {
+                int u = svp[i];
+                int cur = svs[u];
+                int f = svp[cur];
+                svs[u] = (f == -1 ? 0 : svs[f]) | (cur & -cur);
+            }
+        }
+    }
+};
+
 // A tag distinguishes multiple numbering arrays when needed.
 template <class Tag = void>
 struct AttributeDfn : TreeAttribute {
@@ -229,14 +269,26 @@ template <class Derived>
 struct AbilityLca {
     int lca(int x, int y) const {
         const auto& self = static_cast<const Derived&>(*this);
-        while (self.tp[x] != self.tp[y]) {
-            if (self.dep[self.tp[x]] > self.dep[self.tp[y]]) {
-                x = self.fa[self.tp[x]];
-            } else {
-                y = self.fa[self.tp[y]];
+        if constexpr (Derived::template stageIndex<AttributeSvLca> < Derived::passCount) {
+            int z = self.svs[x] & self.svs[y] & -AttributeSvLca::high(self.svd[x] ^ self.svd[y]);
+            int low = z & -z;
+            auto jump = [&](int u) {
+                int b = AttributeSvLca::high(self.svs[u] & (low - 1));
+                return self.svp[(self.svd[u] | b) & -b];
+            };
+            x = jump(x);
+            y = jump(y);
+            return self.svd[x] < self.svd[y] ? x : y;
+        } else {
+            while (self.tp[x] != self.tp[y]) {
+                if (self.dep[self.tp[x]] > self.dep[self.tp[y]]) {
+                    x = self.fa[self.tp[x]];
+                } else {
+                    y = self.fa[self.tp[y]];
+                }
             }
+            return self.dep[x] < self.dep[y] ? x : y;
         }
-        return self.dep[x] < self.dep[y] ? x : y;
     }
 
     int getLca(int x, int y) const { return lca(x, y); }
@@ -424,9 +476,7 @@ struct LcaTree
                Stage<AttributeFa,
                      AttributeDep,
                      AttributeWtDep<W>,
-                     AttributeSize,
-                     AttributeHeavy>,
-               Stage<AttributeTop>>,
+                     AttributeSvLca>>,
       AbilityLca<LcaTree<T, W>>,
       AbilityDist<LcaTree<T, W>>,
       AbilityWtDist<LcaTree<T, W>, W> {
